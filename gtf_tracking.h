@@ -13,40 +13,40 @@
 #include "GFaSeqGet.h"
 #include "GStr.h"
 
-extern int numQryFiles;
+extern long int numQryFiles;
 extern bool gtf_tracking_verbose;
 extern bool gtf_tracking_largeScale;
 extern bool qDupStrict;
 extern bool stricterMatching;
 extern bool cdsMatching;
-extern int terminalMatchRange;
+extern long int terminalMatchRange;
 extern bool noMergeCloseExons;
 extern bool cSETMerge;
 extern bool debug;
 extern bool reduceRefs;
-extern int tssDist;
-extern int intronStickingMax;
+extern long int tssDist;
+extern long int intronStickingMax;
 
 //many input files, no accuracy stats are generated, no *.tmap
 // and exon attributes are discarded
 
-int cmpByPtr(const pointer p1, const pointer p2);
+long int cmpByPtr(const pointer p1, const pointer p2);
 
-uint tMaxOverhang(GffObj& a, GffObj& b); //for two overlapping transcripts, return maximum terminal distance
+uint64 tMaxOverhang(GffObj& a, GffObj& b); //for two overlapping transcripts, return maximum terminal distance
 
-int tMatchScore(int ovlen, GffObj* a, GffObj* b);
+long int tMatchScore(long int ovlen, GffObj* a, GffObj* b);
 
 bool t_contains(GffObj& a, GffObj& b, bool keepAltTSS, bool intron_poking);
 //returns true only IF b has fewer exons than a AND a "contains" b
 
-char* getGSeqName(int gseq_id);
+char* getGSeqName(long int gseq_id);
 
 //genomic fasta sequence handling
 class GFastaHandler {
  public:
   char* fastaPath;
   GFastaIndex* faIdx;
-  char* getFastaFile(int gseq_id) {
+  char* getFastaFile(long int gseq_id) {
      if (fastaPath==NULL) return NULL;
      GStr s(fastaPath);
      s.trimR('/');
@@ -86,7 +86,7 @@ class GFastaHandler {
             //fainame.append(".fai");
             faIdx=new GFastaIndex(fastaPath,fainame.chars());
             GStr fainamecwd(fainame);
-            int ip=-1;
+            long int ip=-1;
             if ((ip=fainamecwd.rindex('/'))>=0)
                fainamecwd.cut(0,ip+1);
             if (!faIdx->hasIndex()) { //could not load index
@@ -115,7 +115,7 @@ class GFastaHandler {
             } //multi-fasta
          } //genomic sequence given
      }
-   GFaSeqGet* fetch(int gseq_id, bool checkFasta=false) {
+   GFaSeqGet* fetch(long int gseq_id, bool checkFasta=false) {
      if (fastaPath==NULL) return NULL;
      //genomic sequence given
      GFaSeqGet* faseq=NULL;
@@ -152,7 +152,7 @@ class GFastaHandler {
      }
 };
 
-bool closerRef(GffObj* a, GffObj* b, int numexons, byte rank); //for better CovLink reference ranking
+bool closerRef(GffObj* a, GffObj* b, long int numexons, byte rank); //for better CovLink reference ranking
 
 class GLocus;
 
@@ -162,9 +162,9 @@ public:
     byte rank;
     int16_t numExons; //number of exons in the query mRNA
     GffObj* mrna;
-    int ovlen;
+    long int ovlen;
     int16_t numJmatch; //number of matching junctions in this overlap
-    COvLink(char c=0, GffObj* r=NULL, int exonCount=0, int olen=0, int jmatch=0):code(c),
+    COvLink(char c=0, GffObj* r=NULL, long int exonCount=0, long int olen=0, long int jmatch=0):code(c),
     		mrna(r), ovlen(olen), numJmatch(jmatch) {
     	if (exonCount>255) exonCount=255;
     	numExons=exonCount;
@@ -192,15 +192,15 @@ public:
 class GISeg: public GSeg {
  public:
    GffObj* t; //pointer to the largest transcript with a segment this exact exon coordinates
-   GISeg(uint s=0,uint e=0, GffObj* ot=NULL):GSeg(s,e) { t=ot; }
+   GISeg(uint64 s=0,uint64 e=0, GffObj* ot=NULL):GSeg(s,e) { t=ot; }
 };
 
 class GIArray:public GArray<GISeg> {
   public:
    GIArray(bool uniq=true):GArray<GISeg>(true,uniq) { }
-   int IAdd(GISeg* item) {
+   long int IAdd(GISeg* item) {
      if (item==NULL) return -1;
-     int result=-1;
+     long int result=-1;
      if (Found(*item, result)) {
          if (fUnique) {
            //cannot add a duplicate, return index of existing item
@@ -232,11 +232,11 @@ public:
 	//GffObj* dup_of; //redundant transfrag superseded by dup_of (same query file, same locus)
 	//-- just for ichain match tracking:
 	GffObj* eqref; //ref transcript matching this transcript
-	int qset; //qry set index (qfidx), -1 means reference dataset
+	long int qset; //qry set index (qfidx), -1 means reference dataset
 	//GffObj* eqnext; //next GffObj in the linked list of matching transfrags
 	bool eqhead;
 	CEqList* eqlist; //keep track of matching transfrags
-	//int eqdata; // flags for EQ list (is it a list head?)
+	//long int eqdata; // flags for EQ list (is it a list head?)
 	char classcode; //the best/final classcode
 	// Stringtie specific data:
 	double FPKM;
@@ -307,7 +307,7 @@ public:
            srclst=eqlist;
            destlst=md->eqlist;
            }
-         for (int i=0;i<srclst->Count();i++) {
+         for (long int i=0;i<srclst->Count();i++) {
            destlst->Add(srclst->Get(i));
            CTData* od=(CTData*)((*srclst)[i]->uptr);
            od->eqlist=destlst;
@@ -343,11 +343,11 @@ public:
 		ovls.AddIfNew(new COvLink(od.ovlcode, target, mrna->exons.Count(), od.ovlen, od.numJmatch));
 	}
 
-	void addOvl(char code, GffObj* target=NULL, int ovlen=0) {
+	void addOvl(char code, GffObj* target=NULL, long int ovlen=0) {
 		ovls.AddIfNew(new COvLink(code, target, mrna->exons.Count(), ovlen));
 	}
 
-	char getBestCode(GffObj** r=NULL, int* ovlen=NULL) {
+	char getBestCode(GffObj** r=NULL, long int* ovlen=NULL) {
 		char best_ovlcode = (ovls.Count()>0) ? ovls[0]->code : 0 ;
 		if (best_ovlcode>0) {
 			if (r!=NULL) *r=ovls[0]->mrna;
@@ -365,10 +365,10 @@ public:
 
 
 struct CEqMatch {
-	int score; //match score: overlap length - overhangs
+	long int score; //match score: overlap length - overhangs
 	GffObj* t;
 	CTData* tdata;
-	CEqMatch(GffObj* at=NULL, int sc=0):score(sc), t(at), tdata(NULL) {
+	CEqMatch(GffObj* at=NULL, long int sc=0):score(sc), t(at), tdata(NULL) {
 		if (at!=NULL) tdata=(CTData*)(at->uptr);
 	}
 	bool operator<(CEqMatch& o) {
@@ -385,8 +385,8 @@ class GXLocus;
 
 class GXSeg : public GSeg {
 public:
-	int flags;
-	GXSeg(uint s=0, uint e=0, int f=0):GSeg(s,e),flags(f) { }
+	long int flags;
+	GXSeg(uint64 s=0, uint64 e=0, long int f=0):GSeg(s,e),flags(f) { }
 };
 
 void gatherRefLocOvls(GffObj& m, GLocus& rloc);
@@ -398,8 +398,8 @@ bool intronChainMatch(GffObj &a, GffObj &b);
 // (against all reference loci overlapping the same region)
 class GLocus:public GSeg {
 public:
-    int gseq_id; //id of underlying genomic sequence
-    int qfidx; // for locus tracking
+    long int gseq_id; //id of underlying genomic sequence
+    long int qfidx; // for locus tracking
     GTrackLocus* t_ptr; //for locus tracking cluster
     GffObj* mrna_maxcov;  //transcript with maximum coverage (for main "ref" transcript)
     GffObj* mrna_maxscore; //transcript with maximum gscore (for major isoform)
@@ -414,16 +414,16 @@ public:
 	GPVec< GList<GLocus> > qlocovls;
 	GXLocus* xlocus; //superlocus formed by exon overlaps across all qry datasets
 	// -- if genomic sequence was given:
-	int spl_major; // number of GT-AG splice site consensi
-	int spl_rare; // number of GC-AG, AT-AC and other rare splice site consensi
-	int spl_wrong; //number of "wrong" (unrecognized) splice site consensi
-	int ichains; //number of multi-exon mrnas
-	int ichainTP; //number of intron chains fully matching reference introns
-	//int ichainATP;
-	int mrnaTP;
-	//int mrnaATP;
-	int v; //user flag/data
-	GLocus(GffObj* mrna=NULL, int qidx=-1):mrnas(true,false,false),uexons(true,true),mexons(true,true),
+	long int spl_major; // number of GT-AG splice site consensi
+	long int spl_rare; // number of GC-AG, AT-AC and other rare splice site consensi
+	long int spl_wrong; //number of "wrong" (unrecognized) splice site consensi
+	long int ichains; //number of multi-exon mrnas
+	long int ichainTP; //number of intron chains fully matching reference introns
+	//long int ichainATP;
+	long int mrnaTP;
+	//long int mrnaATP;
+	long int v; //user flag/data
+	GLocus(GffObj* mrna=NULL, long int qidx=-1):mrnas(true,false,false),uexons(true,true),mexons(true,true),
 	  introns(), cmpovl(true,false,true), qlocovls(true) {
 		//this will NOT free mrnas!
 		ichains=0;
@@ -439,10 +439,10 @@ public:
 			end=mrna->exons.Last()->end;;
 			gseq_id=mrna->gseq_id;
 			GISeg seg;
-			for (int i=0;i<mrna->exons.Count();i++) {
+			for (long int i=0;i<mrna->exons.Count();i++) {
 				seg.start=mrna->exons[i]->start;
 				seg.end=mrna->exons[i]->end;
-				int flags=0; //terminal exon flags: 1=left end, 2=right end
+				long int flags=0; //terminal exon flags: 1=left end, 2=right end
 				if (i==0) flags|=1; //first exon
 				if (i==mrna->exons.Count()-1) flags|=2; //last exon
 				GXSeg xseg(seg.start, seg.end, flags);
@@ -475,14 +475,14 @@ public:
 	void addMerge(GLocus& locus, GffObj* lnkmrna) {
 		//add all the elements of the other locus (merging)
 		//-- merge mexons
-		GArray<int> ovlexons(true,true); //list of locus.mexons indexes overlapping existing mexons
-		int i=0; //index of first mexons with a merge
-		int j=0; //index current mrna exon
+		GArray<long int> ovlexons(true,true); //list of locus.mexons indexes overlapping existing mexons
+		long int i=0; //index of first mexons with a merge
+		long int j=0; //index current mrna exon
 		while (i<mexons.Count() && j<locus.mexons.Count()) {
-			uint istart=mexons[i].start;
-			uint iend=mexons[i].end;
-			uint jstart=locus.mexons[j].start;
-			uint jend=locus.mexons[j].end;
+			uint64 istart=mexons[i].start;
+			uint64 iend=mexons[i].end;
+			uint64 jstart=locus.mexons[j].start;
+			uint64 jend=locus.mexons[j].end;
 			if (iend<jstart) { i++; continue; }
 			if (jend<istart) { j++; continue; }
 			//if (mexons[i].overlap(jstart, jend)) {
@@ -494,7 +494,7 @@ public:
 				mexons[i].end=jend;
 				//now this could overlap the next mexon(s), so we have to merge them all
 				while (i<mexons.Count()-1 && mexons[i].end>mexons[i+1].start) {
-					uint nextend=mexons[i+1].end;
+					uint64 nextend=mexons[i+1].end;
 					mexons.Delete(i+1);
 					if (nextend>mexons[i].end) {
 						mexons[i].end=nextend;
@@ -507,22 +507,22 @@ public:
 		}
 		//-- add the rest of the non-overlapping mexons:
 		GSeg seg;
-		for (int i=0;i<locus.mexons.Count();i++) {
+		for (long int i=0;i<locus.mexons.Count();i++) {
 			seg.start=locus.mexons[i].start;
 			seg.end=locus.mexons[i].end;
 			if (!ovlexons.Exists(i)) mexons.Add(seg);
 		}
         // -- merge uexons
         //add to uexons:
-		for (int i=0;i<locus.uexons.Count();i++) {
+		for (long int i=0;i<locus.uexons.Count();i++) {
 			uexons.Add(locus.uexons[i]);
 		}
-		for (int i=0;i<locus.introns.Count();i++) {
+		for (long int i=0;i<locus.introns.Count();i++) {
 			introns.IAdd(&(locus.introns[i]));
             }
 
 		// -- add locus.mrnas
-		for (int i=0;i<locus.mrnas.Count();i++) {
+		for (long int i=0;i<locus.mrnas.Count();i++) {
 			((CTData*)(locus.mrnas[i]->uptr))->locus=this;
 			if (locus.mrnas[i]!=lnkmrna) {
 				mrnas.Add(locus.mrnas[i]);
@@ -541,13 +541,13 @@ public:
 
 	bool exonOverlap(GLocus& loc) {
 		//check if any mexons overlap!
-		int i=0;
-		int j=0;
+		long int i=0;
+		long int j=0;
 		while (i<mexons.Count() && j<loc.mexons.Count()) {
-			uint istart=mexons[i].start;
-			uint iend=mexons[i].end;
-			uint jstart=loc.mexons[j].start;
-			uint jend=loc.mexons[j].end;
+			uint64 istart=mexons[i].start;
+			uint64 iend=mexons[i].end;
+			uint64 jstart=loc.mexons[j].start;
+			uint64 jend=loc.mexons[j].end;
 			if (iend<jstart) { i++; continue; }
 			if (jend<istart) { j++; continue; }
 			//exon overlap found
@@ -560,18 +560,18 @@ public:
 		if (mrnas.Count()>0 && mrna->gseq_id!=gseq_id) return false; //mrna must be on the same genomic seq
 		//check for exon overlap with existing mexons
 		//also update uexons and mexons accordingly, if mrna is added
-		uint mrna_start=mrna->exons.First()->start;
-		uint mrna_end=mrna->exons.Last()->end;
+		uint64 mrna_start=mrna->exons.First()->start;
+		uint64 mrna_end=mrna->exons.Last()->end;
 		if (mrna_start>end || start>mrna_end) return false;
 		bool hasovl=false;
-		int i=0; //index of first mexons with a merge
-		int j=0; //index current mrna exon
-		GArray<int> ovlexons(true,true); //list of mrna exon indexes overlapping mexons
+		long int i=0; //index of first mexons with a merge
+		long int j=0; //index current mrna exon
+		GArray<long int> ovlexons(true,true); //list of mrna exon indexes overlapping mexons
 		while (i<mexons.Count() && j<mrna->exons.Count()) {
-			uint istart=mexons[i].start;
-			uint iend=mexons[i].end;
-			uint jstart=mrna->exons[j]->start;
-			uint jend=mrna->exons[j]->end;
+			uint64 istart=mexons[i].start;
+			uint64 iend=mexons[i].end;
+			uint64 jstart=mrna->exons[j]->start;
+			uint64 jend=mrna->exons[j]->end;
 			if (iend<jstart) { i++; continue; }
 			if (jend<istart) { j++; continue; }
 			//exon overlap found if we're here:
@@ -583,7 +583,7 @@ public:
 				mexons[i].end=jend;
 				//now this could overlap the next mexon(s), so we have to merge them all
 				while (i<mexons.Count()-1 && mexons[i].end>mexons[i+1].start) {
-					uint nextend=mexons[i+1].end;
+					uint64 nextend=mexons[i+1].end;
 					mexons.Delete(i+1);
 					if (nextend>mexons[i].end) {
 						mexons[i].end=nextend;
@@ -598,11 +598,11 @@ public:
 			GSeg seg;
 	         //add the rest of the non-overlapping exons,
 			 // and also to uexons etc.
-			for (int i=0;i<mrna->exons.Count();i++) {
+			for (long int i=0;i<mrna->exons.Count();i++) {
 				seg.start=mrna->exons[i]->start;
 				seg.end=mrna->exons[i]->end;
 				if (!ovlexons.Exists(i)) mexons.Add(seg);
-				int xterm=0;
+				long int xterm=0;
 				if (i==0) xterm|=1;
 				if (i==mrna->exons.Count()-1) xterm|=2;
 				GXSeg xseg(seg.start, seg.end, xterm);
@@ -641,7 +641,7 @@ class GTrackLocus;
 
 class GSuperLocus : public GSeg {
 public:
-    int qfidx; //index of query dataset/file for which this superlocus was created
+    long int qfidx; //index of query dataset/file for which this superlocus was created
     GList<GLocus> qloci;
     GList<GLocus> rloci;
     GList<GffObj> qmrnas; //list of transcripts (isoforms) for this locus
@@ -663,83 +663,83 @@ public:
 
     long qbases_all;
     long rbases_all; //in fact, it's all ref bases overlapping any query loci
-    int in_rmrnas; //count of ALL ref mrnas and loci given for this region
-    int in_rloci; //not just those overlapping qry data
+    long int in_rmrnas; //count of ALL ref mrnas and loci given for this region
+    long int in_rloci; //not just those overlapping qry data
     // this will keep track of total qry loci, mrnas and exons in an area
-    int total_superloci;
-    int total_qloci;
-    int total_qloci_alt; //total qloci with multiple transcripts
+    long int total_superloci;
+    long int total_qloci;
+    long int total_qloci_alt; //total qloci with multiple transcripts
 
-    int total_qmrnas;
-    int total_qexons; //unique exons
-    int total_qmexons;
-    int total_qintrons; //unique introns
-    int total_qichains; //total multi-exon transfrags predicted (incl. duplicates if -G)
+    long int total_qmrnas;
+    long int total_qexons; //unique exons
+    long int total_qmexons;
+    long int total_qintrons; //unique introns
+    long int total_qichains; //total multi-exon transfrags predicted (incl. duplicates if -G)
 
     // NOTE: if reduceRefs these ref totals are limited to data
     //       from loci overlapping any qry loci
-    int total_rmexons;
-    int total_rloci;
-    int total_rmrnas;
-    int total_richains; //total multi-exon reference transcripts
-    int total_rexons;
-    int total_rintrons; //unique introns
+    long int total_rmexons;
+    long int total_rloci;
+    long int total_rmrnas;
+    long int total_richains; //total multi-exon reference transcripts
+    long int total_rexons;
+    long int total_rintrons; //unique introns
 
     //--- accuracy data after compared to ref loci:
-  int locusQTP;
-  int locusTP; // +1 if ichainTP+mrnaTP > 0
-  //int locusAQTP;
-	//int locusATP; // 1 if ichainATP + mrnaATP > 0
-	int locusFP;
-	//int locusAFP;
-	//int locusAFN;
-	int locusFN;
+  long int locusQTP;
+  long int locusTP; // +1 if ichainTP+mrnaTP > 0
+  //long int locusAQTP;
+	//long int locusATP; // 1 if ichainATP + mrnaATP > 0
+	long int locusFP;
+	//long int locusAFP;
+	//long int locusAFN;
+	long int locusFN;
 	//---transcript level accuracy -- all exon coordinates should match (most stringent)
-	int mrnaTP; // number of qry mRNAs with perfect match with ref transcripts
-	//int mrnaATP;
+	long int mrnaTP; // number of qry mRNAs with perfect match with ref transcripts
+	//long int mrnaATP;
 	//---intron level accuracy (comparing the ordered set of splice sites):
-	int ichainTP; // number of fully matched ref intron chains (# correctly predicted ichains)
+	long int ichainTP; // number of fully matched ref intron chains (# correctly predicted ichains)
 
-	//int ichainFP; // number of qry intron chains not matching a reference intron chain
-	//int ichainFN; // number of ref intron chains in this region not being covered by a reference intron chain
+	//long int ichainFP; // number of qry intron chains not matching a reference intron chain
+	//long int ichainFN; // number of ref intron chains in this region not being covered by a reference intron chain
 	/*
 	// same as above, but Approximate -- allowing a 5bp distance around splice site coordinates
-	int ichainATP; //as opposed to ichainTP, this also includes ref intron chains which are
+	long int ichainATP; //as opposed to ichainTP, this also includes ref intron chains which are
                    //sub-chains of qry intron chains (rare cases)
      */
 	//---projected features ---
 	//---exon level accuracy:
-	int exonTP;  //number of matched reference exons (true positives)
-	int exonQTP; //number of query exons matching reference exons
-	//int exonFP; //number of exons of query with no perfect match with a reference exon
-	//int exonFN; //number of exons of reference with no perfect match with a query exon
+	long int exonTP;  //number of matched reference exons (true positives)
+	long int exonQTP; //number of query exons matching reference exons
+	//long int exonFP; //number of exons of query with no perfect match with a reference exon
+	//long int exonFN; //number of exons of reference with no perfect match with a query exon
 	// same as the above but with acceptable approximation (10bp error window):
-	/*int exonATP;
-	int exonAFP;
-	int exonAFN;*/
+	/*long int exonATP;
+	long int exonAFP;
+	long int exonAFN;*/
 
-	int intronTP;  //number of perfectly overlapping introns (true positives)
-	int intronFP; //number of introns of query with no perfect match with a reference intron
-	int intronFN; //number of introns of reference with no perfect match with a query intron
+	long int intronTP;  //number of perfectly overlapping introns (true positives)
+	long int intronFP; //number of introns of query with no perfect match with a reference intron
+	long int intronFN; //number of introns of reference with no perfect match with a query intron
 	/*
 	// same as the above but with acceptable approximation (10bp error window):
-	int intronATP;
-	int intronAFP;
-	int intronAFN;
+	long int intronATP;
+	long int intronAFP;
+	long int intronAFN;
 	*/
 	//-- EGASP added these too:
-	int m_exons; //number of exons totally missed (not overlapped *at all* by any query exon)
-	int w_exons; //numer of totally wrong exons (query exons not overlapping *at all* any reference exon)
-	int m_introns; //number of introns totally missed (not overlapped *at all* by any query intron)
-	int w_introns; //numer of totally wrong introns (query introns not overlapping *at all* any reference intron)
-	int m_loci; //missed loci
-	int w_loci; //novel/wrong loci
+	long int m_exons; //number of exons totally missed (not overlapped *at all* by any query exon)
+	long int w_exons; //numer of totally wrong exons (query exons not overlapping *at all* any reference exon)
+	long int m_introns; //number of introns totally missed (not overlapped *at all* by any query intron)
+	long int w_introns; //numer of totally wrong introns (query introns not overlapping *at all* any reference intron)
+	long int m_loci; //missed loci
+	long int w_loci; //novel/wrong loci
 	//---base level accuracy
 	long baseTP; //number of overlapping bases
 	long baseFP; //number of qry bases not overlapping reference
 	long baseFN; //number of ref bases not overlapping qry
 	//            sorted,free,unique       sorted,unique
-    GSuperLocus(uint lstart=0,uint lend=0):qloci(true,false,false),rloci(true,false,false),
+    GSuperLocus(uint64 lstart=0,uint64 lend=0):qloci(true,false,false),rloci(true,false,false),
 	qmrnas(true,false,false), qmexons(true,false), quexons(true,false), qintrons(false),
 	rmrnas(true,false,false), rmexons(true,false), ruexons(true,false), rintrons(false),
 	i_missed(false),i_notp(false), i_qwrong(false), i_qnotp(false){
@@ -870,7 +870,7 @@ public:
 };
 
 class GSeqData {
-	int gseq_id;
+	long int gseq_id;
 public:
     const char* gseq_name;
     GList<GffObj> refs_f; //forward strand mRNAs
@@ -889,10 +889,10 @@ public:
 
 	GList<CTData> tdata; //transcript data (uptr holder for all mrnas here)
 
-	int get_gseqid() { return gseq_id; }
+	long int get_gseqid() { return gseq_id; }
 
 	//--<
-	GSeqData(int gid=-1):mrnas_f(true,true,false),mrnas_r(true,true,false),
+	GSeqData(long int gid=-1):mrnas_f(true,true,false),mrnas_r(true,true,false),
 	loci_f(true,true,true),loci_r(true,true,true),
 	gstats_f(true,true,false),gstats_r(true,true,false),
 	nloci_f(true,false,true), nloci_r(true,false,true),
@@ -918,8 +918,8 @@ class GQCluster : public GList<GffObj> {
  public:
    GffObj* mrna_maxcov;  //transcript with maximum coverage (for largest transcript)
    GffObj* mrna_maxscore; //transcript with maximum gscore ( = major isoform for Cufflinks)
-   uint start;
-   uint end;
+   uint64 start;
+   uint64 end;
    GList<GLocus> qloci;
    //GCluster cl; //just a more compact way of keeping all transcripts in these loci
    GQCluster(GList<GLocus>* loci=NULL):GList<GffObj>(true,false,false),
@@ -930,7 +930,7 @@ class GQCluster : public GList<GffObj> {
      end=0;
      if (loci!=NULL)  {
           qloci.Add(*loci);
-          for (int i=0;i<loci->Count();i++) {
+          for (long int i=0;i<loci->Count();i++) {
              addLocus(loci->Get(i),false);
              }
           }
@@ -938,12 +938,12 @@ class GQCluster : public GList<GffObj> {
    void addLocus(GLocus* loc, bool toLoci=true) {
      //check so we don't add locus duplicates
      if (toLoci) {
-        for (int i=0;i<qloci.Count();i++) {
+        for (long int i=0;i<qloci.Count();i++) {
            if (loc==qloci[i]) return;
            }
         qloci.Add(loc);
         }
-     for (int m=0;m<loc->mrnas.Count();m++) {
+     for (long int m=0;m<loc->mrnas.Count();m++) {
         GffObj* mrna=loc->mrnas[m];
         Add(mrna);
         if (start==0 || start>mrna->start) start=mrna->start;
@@ -964,7 +964,7 @@ class GTrackLocus:public GSeg {
     //GLocus* rloc; //corresponding reference locus, if available
     GList<GLocus> rloci; //ref loci found overlapping this region
     GVec<GQCluster*> qcls; //all qloci for this superlocus, grouped by dataset
-    GTrackLocus(int numqryfiles, GLocus* qloc=NULL, int q=-1):GSeg(0,0),rloci(true,false,true),qcls() {
+    GTrackLocus(long int numqryfiles, GLocus* qloc=NULL, long int q=-1):GSeg(0,0),rloci(true,false,true),qcls() {
       strand='.';
       if (numqryfiles>0) {
     	  qcls.Resize(numqryfiles, NULL);
@@ -972,15 +972,15 @@ class GTrackLocus:public GSeg {
       else GError("Error: invalid GTrackLocus constructor called before initializing numQueryFiles.\n");
       if (qloc!=NULL) addQLocus(qloc,q);
       }
-    void init(int num) {
-        //for (int i=0;i<num;i++) qcls.Add(NULL);
+    void init(long int num) {
+        //for (long int i=0;i<num;i++) qcls.Add(NULL);
     	qcls.Resize(num, NULL);
     }
 
     void addRLocus(GLocus* rl) {
       if (rl==NULL) return;
       if (rl->qfidx>=0)
-          GError("Error: GTrackLocus::addRLocus called with a query locus (set# %d)\n",
+          GError("Error: GTrackLocus::addRLocus called with a query locus (set# %ld)\n",
                         rl->qfidx+1);
       if (strand=='.') strand=rl->mrna_maxcov->strand;
       if (start==0 || start>rl->start) start=rl->start;
@@ -989,7 +989,7 @@ class GTrackLocus:public GSeg {
       rloci.Add(rl);
       }
 
-    void addQLocus(GLocus* loc, int q=-1) { //adding qry locus
+    void addQLocus(GLocus* loc, long int q=-1) { //adding qry locus
       if (loc==NULL) return;
       if (strand=='.' && loc->mrna_maxcov->strand!='.')
            strand=loc->mrna_maxcov->strand;
@@ -1015,8 +1015,8 @@ class GTrackLocus:public GSeg {
       }
 
 
-   void addQCl(int q, GQCluster* qcl, GLocus* lnkloc) {
-      for (int i=0;i<qcl->qloci.Count();i++) {
+   void addQCl(long int q, GQCluster* qcl, GLocus* lnkloc) {
+      for (long int i=0;i<qcl->qloci.Count();i++) {
          GLocus* loc=qcl->qloci[i];
          if (loc==lnkloc) continue; // or if loc->t_ptr==this ?
          hasQloci=true;
@@ -1025,16 +1025,16 @@ class GTrackLocus:public GSeg {
          }
      }
 
-   void addMerge(GTrackLocus* loctrack, int qcount, GLocus* lnkloc) {
+   void addMerge(GTrackLocus* loctrack, long int qcount, GLocus* lnkloc) {
       if (loctrack==NULL) return;
       //merge qloci
-      for (int q=0; q < qcount; q++) {
+      for (long int q=0; q < qcount; q++) {
           if (qcls[q]==NULL) {
              if (loctrack->qcls[q]!=NULL) {
                  qcls[q]=loctrack->qcls[q];
                  loctrack->qcls[q]=NULL; //just move pointer here
                  //set all t_ptr pointers for moved loci
-                 for (int ql = 0; ql < qcls[q]->qloci.Count(); ql++) {
+                 for (long int ql = 0; ql < qcls[q]->qloci.Count(); ql++) {
                     qcls[q]->qloci[ql]->t_ptr=this;
                     }
                  hasQloci=true;
@@ -1047,7 +1047,7 @@ class GTrackLocus:public GSeg {
           }//for each qset
       //merge rloci, if any
       if (loctrack->rloci.Count()>0) {
-         for (int l=0;l<loctrack->rloci.Count();l++) {
+         for (long int l=0;l<loctrack->rloci.Count();l++) {
            if (loctrack->rloci[l]!=lnkloc && loctrack->rloci[l]->t_ptr!=this) {
               rloci.Add(loctrack->rloci[l]);
               loctrack->rloci[l]->t_ptr=this;
@@ -1060,11 +1060,11 @@ class GTrackLocus:public GSeg {
       }
 
     /*
-    void add_QLoci(GList<GLocus>* loci, int q, GLocus& r) {
+    void add_QLoci(GList<GLocus>* loci, long int q, GLocus& r) {
       // only add loci overlapping given refloc
       //rloc=&r;
       if (loci==NULL) return;
-      for (int i=0;i<loci->Count();i++) {
+      for (long int i=0;i<loci->Count();i++) {
          GLocus* loc=loci->Get(i);
          // if (!loc->exonOverlap(r)) continue;  //do we really needed exon overlap?
          if (!loc->overlap(r)) continue;
@@ -1079,32 +1079,32 @@ class GTrackLocus:public GSeg {
       }
      */
     ~GTrackLocus() {
-      for (int q=0;q<numQryFiles;q++)
+      for (long int q=0;q<numQryFiles;q++)
            if (qcls[q]!=NULL) { delete qcls[q]; qcls[q]=NULL; }
       }
 
-    GQCluster* operator[](int q) {
+    GQCluster* operator[](long int q) {
       if (q<0 || q>=numQryFiles)
-          GError("Error: qfidx index out of bounds (%d) for GTrackLocus!\n",q);
+          GError("Error: qfidx index out of bounds (%ld) for GTrackLocus!\n",q);
       return qcls[q];
       }
 };
 
 class GXConsensus:public GSeg {
  public:
-   static int count;
-   int id; //XConsensus ID
-   int tss_id; //group id for those xconsensi with shared first exon
-   int p_id; //group id for those xconsensi with "similar" protein
+   static long int count;
+   long int id; //XConsensus ID
+   long int tss_id; //group id for those xconsensi with shared first exon
+   long int p_id; //group id for those xconsensi with "similar" protein
    GffObj* tcons; //longest transcript to represent the combined "consensus" structure
    GffObj* ref; //overlapping reference transcript
    char refcode; // the code for ref relationship (like in the tracking file)
    char* aa;
-   int aalen;
+   long int aalen;
    GXConsensus* contained; //if contained into another GXConsensus
    //list of ichain-matching query transcripts that contributed to this consensus
    //GList<GffObj> qchain;
-   int qcount;
+   long int qcount;
    GXConsensus(GffObj* c, CEqList* qlst, GffObj* r=NULL, char rcode=0)
                    :qcount(qlst ? 0 : 1) {
       ref=r;
@@ -1130,8 +1130,8 @@ class GXConsensus:public GSeg {
 //cross sample and reference superlocus data structure
 class GXLocus:public GSeg {
  public:
-    int id;
-    int num_mtcons; //number of multi-exon "consensus" transcripts in this locus
+    long int id;
+    long int num_mtcons; //number of multi-exon "consensus" transcripts in this locus
     char strand;
     GList<GLocus> rloci; //list of ref loci overlapping any of the mexons
     GList<GLocus> qloci; //loci from all qry datasets that have overlapping exons with this region
@@ -1162,21 +1162,21 @@ class GXLocus:public GSeg {
           loc->xlocus=this;
           return true;
           }
-      int f=0;
+      long int f=0;
       if (loc->qfidx<0) {
         if (rloci.Found(loc,f)) return false;
         }
       else if (qloci.Found(loc,f)) return false;
 
       // -- merge mexons
-      GArray<int> ovlexons(true,true); //list of locus.mexons indexes overlapping existing mexons
-      int i=0; //index of first mexons with a merge
-      int j=0; //index current mrna exon
+      GArray<long int> ovlexons(true,true); //list of locus.mexons indexes overlapping existing mexons
+      long int i=0; //index of first mexons with a merge
+      long int j=0; //index current mrna exon
       while (i<mexons.Count() && j<loc->mexons.Count()) {
-          uint istart=mexons[i].start;
-          uint iend=mexons[i].end;
-          uint jstart=loc->mexons[j].start;
-          uint jend=loc->mexons[j].end;
+          uint64 istart=mexons[i].start;
+          uint64 iend=mexons[i].end;
+          uint64 jstart=loc->mexons[j].start;
+          uint64 jend=loc->mexons[j].end;
           if (iend<jstart) { i++; continue; }
           if (jend<istart) { j++; continue; }
           //if (mexons[i].overlap(jstart, jend)) {
@@ -1188,7 +1188,7 @@ class GXLocus:public GSeg {
               mexons[i].end=jend;
               //now this could overlap the next mexon(s), so we have to merge them all
               while (i<mexons.Count()-1 && mexons[i].end>mexons[i+1].start) {
-                  uint nextend=mexons[i+1].end;
+                  uint64 nextend=mexons[i+1].end;
                   mexons.Delete(i+1);
                   if (nextend>mexons[i].end) {
                       mexons[i].end=nextend;
@@ -1205,7 +1205,7 @@ class GXLocus:public GSeg {
       //have exon overlap:
       //-- add the rest of the non-overlapping mexons:
        GSeg seg;
-       for (int i=0;i<loc->mexons.Count();i++) {
+       for (long int i=0;i<loc->mexons.Count();i++) {
             seg.start=loc->mexons[i].start;
             seg.end=loc->mexons[i].end;
             if (!ovlexons.Exists(i)) mexons.Add(seg);
@@ -1220,14 +1220,14 @@ class GXLocus:public GSeg {
       }
 
   void addMerge(GXLocus& oxloc) {
-    GArray<int> ovlexons(true,true); //list of oxloc.mexons indexes overlapping existing mexons
-    int i=0; //index of first mexons with a merge
-    int j=0; //index current mrna exon
+    GArray<long int> ovlexons(true,true); //list of oxloc.mexons indexes overlapping existing mexons
+    long int i=0; //index of first mexons with a merge
+    long int j=0; //index current mrna exon
     while (i<mexons.Count() && j<oxloc.mexons.Count()) {
-        uint istart=mexons[i].start;
-        uint iend=mexons[i].end;
-        uint jstart=oxloc.mexons[j].start;
-        uint jend=oxloc.mexons[j].end;
+        uint64 istart=mexons[i].start;
+        uint64 iend=mexons[i].end;
+        uint64 jstart=oxloc.mexons[j].start;
+        uint64 jend=oxloc.mexons[j].end;
         if (iend<jstart) { i++; continue; }
         if (jend<istart) { j++; continue; }
         //if (mexons[i].overlap(jstart, jend)) {
@@ -1239,7 +1239,7 @@ class GXLocus:public GSeg {
             mexons[i].end=jend;
             //now this could overlap the next mexon(s), so we have to merge them all
             while (i<mexons.Count()-1 && mexons[i].end>mexons[i+1].start) {
-                uint nextend=mexons[i+1].end;
+                uint64 nextend=mexons[i+1].end;
                 mexons.Delete(i+1);
                 if (nextend>mexons[i].end) {
                     mexons[i].end=nextend;
@@ -1255,7 +1255,7 @@ class GXLocus:public GSeg {
       }
     //-- add the rest of the non-overlapping mexons:
     GSeg seg;
-    for (int i=0;i<oxloc.mexons.Count();i++) {
+    for (long int i=0;i<oxloc.mexons.Count();i++) {
         seg.start=oxloc.mexons[i].start;
         seg.end=oxloc.mexons[i].end;
         if (!ovlexons.Exists(i)) mexons.Add(seg);
@@ -1264,12 +1264,12 @@ class GXLocus:public GSeg {
    if (end<oxloc.end) end=oxloc.end;
    if (strand=='.') strand=oxloc.strand;
     //-- steal all qloci and rloci
-    for (int i=0;i<oxloc.qloci.Count();i++) {
+    for (long int i=0;i<oxloc.qloci.Count();i++) {
          if (oxloc.qloci[i]->xlocus==this) continue;
          qloci.Add(oxloc.qloci[i]);
          oxloc.qloci[i]->xlocus=this;
          }
-    for (int i=0;i<oxloc.rloci.Count();i++) {
+    for (long int i=0;i<oxloc.rloci.Count();i++) {
          if (oxloc.rloci[i]->xlocus==this) continue;
          rloci.Add(oxloc.rloci[i]);
          oxloc.rloci[i]->xlocus=this;
@@ -1279,11 +1279,11 @@ class GXLocus:public GSeg {
 
  void checkContainment(bool keepAlt5=false, bool intron_poking=false) {
    //checking containment
-  for (int j=0;j<tcons.Count()-1;j++) {
+  for (long int j=0;j<tcons.Count()-1;j++) {
     GXConsensus* t=tcons[j];
-    for (int i=j+1;i<tcons.Count();i++) {
+    for (long int i=j+1;i<tcons.Count();i++) {
        //if (tcons[i]->contained!=NULL && t->tcons->exons.Count()>1) continue; //will check the container later anyway
-       int c_status=checkXConsContain(t->tcons, tcons[i]->tcons, keepAlt5, intron_poking);
+       long int c_status=checkXConsContain(t->tcons, tcons[i]->tcons, keepAlt5, intron_poking);
        if (c_status==0) continue; //no containment relationship between t and tcons[i]
        if (c_status>0) { //t is a container for tcons[i]
             tcons[i]->contained=t;
@@ -1296,7 +1296,7 @@ class GXLocus:public GSeg {
    }
   }
 
- int checkXConsContain(GffObj* a, GffObj* b, bool keepAltTSS, bool intron_poking) {
+ long int checkXConsContain(GffObj* a, GffObj* b, bool keepAltTSS, bool intron_poking) {
   // returns  1 if a is the container of b
   //         -1 if a is contained in b
   //          0 if no
@@ -1320,9 +1320,9 @@ class GXLocus:public GSeg {
     	  }
       else { //single exon containment testing
              //this is fuzzy and messy (end result may vary depending on the testing order)
-             int ovlen=a->exons[0]->overlapLen(b->exons[0]);
-             int lmax=a->covlen;
-             int lmin=b->covlen;
+             long int ovlen=a->exons[0]->overlapLen(b->exons[0]);
+             long int lmax=a->covlen;
+             long int lmin=b->covlen;
              if (lmin>lmax) Gswap(lmin,lmax);
              //if (ovlen>=lmax*0.7 || ovlen>=lmin*0.85) { //if at least 85% of the shorter one is covered, it is contained
              if (ovlen>=lmin*0.85) { //if at least 85% of the shorter one is covered, it is considered contained
@@ -1347,15 +1347,15 @@ class GXLocus:public GSeg {
 
 
 
-int parse_mRNAs(GfList& mrnas,
+long int parse_mRNAs(GfList& mrnas,
 				 GList<GSeqData>& glstdata,
 				 bool is_ref_set=true,
 				 bool discardDups=false,
-				 int qfidx=-1, bool only_multiexon=false);
+				 long int qfidx=-1, bool only_multiexon=false);
 
 //reading a mRNAs from a gff file and grouping them into loci
 void read_mRNAs(FILE* f, GList<GSeqData>& seqdata, GList<GSeqData>* ref_data=NULL,
-              bool discardDups=false, int qfidx=-1, const char* fname=NULL,
+              bool discardDups=false, long int qfidx=-1, const char* fname=NULL,
               bool only_multiexon=false);
 
 void read_transcripts(FILE* f, GList<GSeqData>& seqdata,
@@ -1367,11 +1367,11 @@ void read_transcripts(FILE* f, GList<GSeqData>& seqdata,
 void sort_GSeqs_byName(GList<GSeqData>& seqdata);
 
 //moved into gff.h:
-//char singleExonTMatch(GffObj& m, GffObj& r, int& ovlen);
+//char singleExonTMatch(GffObj& m, GffObj& r, long int& ovlen);
 
 /*
 //strict intron chain match, or single-exon match
-bool tMatch(GffObj& a, GffObj& b, int& ovlen, bool relaxed_singleExonMatch=false,
+bool tMatch(GffObj& a, GffObj& b, long int& ovlen, bool relaxed_singleExonMatch=false,
            bool contain_only=false);
 */
 
@@ -1379,10 +1379,10 @@ bool tMatch(GffObj& a, GffObj& b, int& ovlen, bool relaxed_singleExonMatch=false
 //by their start (lowest) coordinate;
 //the return value is the index of the closest GffObj starting just *ABOVE* coordinate x
 //Convention: returns -1 if there is no such GffObj (i.e. mrnas.Last().start <= x)
-int qsearch_mrnas(uint x, GList<GffObj>& mrnas);
-int qsearch_loci(uint x, GList<GLocus>& segs); // same as above, but searching for loci segments
+long int qsearch_mrnas(uint64 x, GList<GffObj>& mrnas);
+long int qsearch_loci(uint64 x, GList<GLocus>& segs); // same as above, but searching for loci segments
 //--- qsearch transcript overlap (returning -1 when no overlap is found)
 
-GSeqData* getRefData(int gid, GList<GSeqData>& ref_data); //returns reference GSeqData for a specific genomic sequence
+GSeqData* getRefData(long int gid, GList<GSeqData>& ref_data); //returns reference GSeqData for a specific genomic sequence
 
 #endif

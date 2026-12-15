@@ -8,7 +8,7 @@
 #include "GFastaIndex.h"
 #define ERR_FAIDXLINE "Error parsing fasta index line: \n%s\n"
 #define ERR_FALINELEN "Error: sequence lines in a FASTA record must have the same length!\n"
-void GFastaIndex::addRecord(const char* seqname, uint seqlen, off_t foffs, int llen, int llen_full) {
+void GFastaIndex::addRecord(const char* seqname, uint64 seqlen, off_t foffs, long int llen, long int llen_full) {
      GFastaRec* farec=records.Find(seqname);
      if (farec!=NULL) {
           GMessage("Warning: duplicate sequence ID (%s) added to the fasta index! Only last entry data will be kept.\n");
@@ -24,7 +24,7 @@ void GFastaIndex::addRecord(const char* seqname, uint seqlen, off_t foffs, int l
          }
 }
 
-int GFastaIndex::loadIndex(const char* finame) { //load record info from existing fasta index
+long int GFastaIndex::loadIndex(const char* finame) { //load record info from existing fasta index
     if (finame==NULL) finame=fai_name;
     if (finame!=fai_name) {
       fai_name=Gstrdup(finame);
@@ -45,14 +45,14 @@ int GFastaIndex::loadIndex(const char* finame) { //load record info from existin
       if (p==NULL) GError(ERR_FAIDXLINE,s);
       *p=0; //s now holds the genomic sequence name
       p++;
-      uint len=0;
-      int line_len=0, line_blen=0;
+      uint64 len=0;
+      long int line_len=0, line_blen=0;
 #ifdef _WIN32
          long offset=-1;
-         sscanf(p, "%d%ld%d%d", &len, &offset, &line_len, &line_blen);
+         sscanf(p, "%ld%ld%ld%ld", &len, &offset, &line_len, &line_blen);
 #else
          long long offset=-1;
-         sscanf(p, "%u%lld%d%d", &len, &offset, &line_len, &line_blen);
+         sscanf(p, "%lu%lld%ld%ld", &len, &offset, &line_len, &line_blen);
 #endif
       if (len==0 || line_len==0 || line_blen==0 || line_blen<line_len)
           GError(ERR_FAIDXLINE,p);
@@ -63,7 +63,7 @@ int GFastaIndex::loadIndex(const char* finame) { //load record info from existin
     return records.Count();
 }
 
-int GFastaIndex::buildIndex() {
+long int GFastaIndex::buildIndex() {
     //this parses the whole fasta file, so it could be slow for large files
 	//builds the index in memory only
     if (fa_name==NULL)
@@ -76,13 +76,13 @@ int GFastaIndex::buildIndex() {
     records.Clear();
     GLineReader fl(fa);
     char* s=NULL;
-    uint seqlen=0;
-    int line_len=0,line_blen=0;
+    uint64 seqlen=0;
+    long int line_len=0,line_blen=0;
     bool newSeq=false; //set when FASTA header is encountered
     off_t newSeqOffset=0;
-    //int prevOffset=0;
+    //long int prevOffset=0;
     char* seqname=NULL;
-    int last_len=0;
+    long int last_len=0;
     bool mustbeLastLine=false; //true if the line length decreases
     while ((s=fl.nextLine())!=NULL) {
      if (s[0]=='>') {
@@ -107,8 +107,8 @@ int GFastaIndex::buildIndex() {
         mustbeLastLine=false;
      } //defline parsing
      else { //sequence line
-       int llen=fl.tlength();
-       int lblen=fl.blength(); //fl.getFpos()-prevOffset;
+       long int llen=fl.tlength();
+       long int lblen=fl.blength(); //fl.getFpos()-prevOffset;
        if (newSeq) { //first sequence line after defline
           line_len=llen;
           line_blen=lblen;
@@ -143,19 +143,19 @@ int GFastaIndex::buildIndex() {
 }
 
 
-int GFastaIndex::storeIndex(const char* finame) { //write the hash to a file
+long int GFastaIndex::storeIndex(const char* finame) { //write the hash to a file
     if (records.Count()==0)
        GError("Error at GFastaIndex:storeIndex(): no records found!\n");
     FILE* fai=fopen(finame, "w");
     if (fai==NULL) GError("Error creating fasta index file: %s\n",finame);
-    int rcount=storeIndex(fai);
+    long int rcount=storeIndex(fai);
     GFREE(fai_name);
     fai_name=Gstrdup(finame);
     return rcount;
 }
 
-int GFastaIndex::storeIndex(FILE* fai) {
-  int rcount=0;
+long int GFastaIndex::storeIndex(FILE* fai) {
+  long int rcount=0;
   GList<GFastaRec> reclist(true,false,true); //sorted, don't free members, unique
   records.startIterate();
   GFastaRec* rec=NULL;
@@ -163,13 +163,13 @@ int GFastaIndex::storeIndex(FILE* fai) {
     reclist.Add(rec);
   }
   //reclist has records sorted by file offset
-  for (int i=0;i<reclist.Count();i++) {
+  for (long int i=0;i<reclist.Count();i++) {
 #ifdef _WIN32
-    int written=fprintf(fai, "%s\t%d\t%ld\t%d\t%d\n",
+    long int written=fprintf(fai, "%s\t%ld\t%ld\t%ld\t%ld\n",
             reclist[i]->seqname,reclist[i]->seqlen,(long)reclist[i]->fpos,
               reclist[i]->line_len, reclist[i]->line_blen);
 #else
-    int written=fprintf(fai, "%s\t%d\t%lld\t%d\t%d\n",
+    long int written=fprintf(fai, "%s\t%ld\t%lld\t%ld\t%ld\n",
             reclist[i]->seqname, reclist[i]->seqlen, (long long)(reclist[i]->fpos),
               reclist[i]->line_len, reclist[i]->line_blen);
 #endif

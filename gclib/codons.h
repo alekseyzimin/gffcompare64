@@ -28,13 +28,13 @@ struct Codon {
    }
 
 
- char& operator[](int idx) {
+ char& operator[](long int idx) {
    if (idx<0 || idx>2)
       GError("Error: Codon index out of bounds!\n");
    return nuc[idx];
    }
 
- char operator[](int idx) const {
+ char operator[](long int idx) const {
    if (idx<0 || idx>2)
       GError("Error: Codon index out of bounds!\n");
    return nuc[idx];
@@ -46,7 +46,7 @@ struct Codon {
 //simple 1st frame forward translation of a given DNA string
 //will allocated memory for the translation --  the caller is
 // responsible for freeing the returned string!
-char* translateDNA(const char* dnastr, int& aalen, int dnalen=0);
+char* translateDNA(const char* dnastr, long int& aalen, long int dnalen=0);
 
 char translateCodon(const char* dna); //returns the aminoacid code for the 1st codon at dna
 

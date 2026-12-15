@@ -68,40 +68,6 @@ template <> struct GHashKey_Eq<const char*> {
     }
 };
 
-// A table larger than GHASH_SHRINK_MIN buckets is freed by Clear() when, since the
-// previous Clear(), it never held more than 1 item per 2^GHASH_SHRINK_SPARSE
-// buckets. A table that was very large once does not stay that large (Clear() and
-// iteration visit all of it), while one that keeps being filled is kept.
-#ifndef GHASH_SHRINK_MIN
-#define GHASH_SHRINK_MIN (1<<16)
-#endif
-#ifndef GHASH_SHRINK_SPARSE
-#define GHASH_SHRINK_SPARSE 4
-#endif
-
-// position of the lowest bit set in a non-zero 32 bit word
-static inline int gh_ctz32(uint32_t w) {
-#if defined(__GNUC__) || defined(__clang__)
-	return __builtin_ctz(w);
-#else
-	int n=0;
-	while (!(w & 1U)) { w>>=1; ++n; }
-	return n;
-#endif
-}
-
-// first used bucket at or after bucket i, or nb if there is none; one word of
-// the used flags covers 32 buckets, so empty stretches are skipped a word at a time
-template <typename khInt_t> static inline
-  khInt_t gh_next_used(const uint32_t* used, khInt_t i, khInt_t nb) {
-	while (i<nb) {
-		uint32_t w=used[i>>5] >> (i & 0x1fU);
-		if (w) return i+gh_ctz32(w);
-		i=(i | (khInt_t)0x1fU)+1;
-	}
-	return nb;
-}
-
 // GHashSet<KType> never makes a deep copy of a char* key, it only stores the pointer
 //  - for pointer keys like char*, key allocation must be managed separately (and should always survive the GHashSet)
 template <typename K=const char*, class Hash=GHashKey_wyHash<K>, class Eq=GHashKey_Eq<K>, typename khInt_t=uint64_t >
@@ -110,15 +76,12 @@ template <typename K=const char*, class Hash=GHashKey_wyHash<K>, class Eq=GHashK
 	klib::KHashSet< K, Hash,  Eq, khInt_t > >::type  {
 protected:
 	khInt_t i_iter=0;
-	khInt_t peak=0; //largest number of items since the last Clear()
 public:
 	inline khInt_t Add(const K ky) { // return -1 if the key already exists
-		int absent=-1;
+		long int absent=-1;
 		khInt_t i=this->put(ky, &absent);
-		if (absent==1) { //key was actually added
-		   if (this->count>peak) peak=this->count;
+		if (absent==1) //key was actually added
 		   return i;
-		}
 		return -1;
 	}
 
@@ -131,26 +94,14 @@ public:
 		  return -1;
 	}
 
-	// empties the table (the items must have been released already); nothing to
-	// do for a table without items, and a large table that was not needed is freed
-	inline void clearTable() {
-		khInt_t nb=this->n_buckets();
-		if (peak<this->count) peak=this->count; //items can also be added with put()
-		if (nb>(khInt_t)GHASH_SHRINK_MIN && peak<(nb>>GHASH_SHRINK_SPARSE)) {
-			GFREE(this->used); GFREE(this->keys);
-			this->bits=0; this->count=0;
-		}
-		else if (this->count) this->clear();
-		peak=0;
-	}
-
 	inline void Clear() {
-		clearTable();
+		this->clear(); //does not shrink
 	}
 
 	inline void Reset() {
+		this->clear();
 		GFREE(this->used); GFREE(this->keys);
-		this->bits=0; this->count=0; peak=0;
+		this->bits=0; this->count=0;
 	}
 
     ~GHashSet() {
@@ -165,11 +116,11 @@ public:
 		return (this->get(ky)!=this->end());
 	}
 
-	int Find(K ky) {//return internal slot location if found,
+	long int Find(K ky) {//return internal slot location if found,
 	                // or -1 if not found
 	  khInt_t r=this->get(ky);
   	  if (r==this->end()) return -1;
-  	  return (int)r;
+  	  return (long int)r;
 	}
 
 	void startIterate() { //iterator-like initialization
@@ -179,10 +130,10 @@ public:
 	K* Next() {
 		//returns a pointer to next valid key in the table (NULL if no more)
 		if (this->count==0) return NULL;
-		khInt_t nb=this->n_buckets();
-		i_iter=gh_next_used(this->used, i_iter, nb);
-		if (i_iter>=nb) return NULL;
-		K* k=&(this->key(i_iter)); //was key(i_iter-1), the bucket before the one found
+		uint32_t nb=this->n_buckets();
+		while (i_iter<nb && !this->_used(i_iter)) i_iter++;
+		if (i_iter==nb) return NULL;
+		K* k=&(this->key(i_iter-1));
 		++i_iter;
 		return k;
 	}
@@ -198,14 +149,13 @@ template <class Hash=GHashKey_wyHash<const char*>, class Eq=GHashKey_Eq<const ch
   protected:
 	const char* lastKey=NULL;
   public:
-	inline int Add(const char* ky) { // return -1 if the key already exists
-		int absent=-1;
+	inline long int Add(const char* ky) { // return -1 if the key already exists
+		long int absent=-1;
 		khInt_t i=this->put(ky, &absent);
 		if (absent==1) {//key was actually added
 		   const char* s=Gstrdup(ky);
 		   this->key(i)=s; //store a copy of the key string
 		   lastKey=s;
-		   if (this->count>this->peak) this->peak=this->count;
 		   return i;
 		}
 		//key was already there
@@ -214,7 +164,7 @@ template <class Hash=GHashKey_wyHash<const char*>, class Eq=GHashKey_Eq<const ch
 
 	inline const char* getLastKey() { return lastKey; }
 
-	int Remove(const char* ky) { //return index being removed, or -1 if no such key exists
+	long int Remove(const char* ky) { //return index being removed, or -1 if no such key exists
 		  khInt_t i=this->get(ky);
 		  if (i!=this->end()) {
 			  const char* s=this->key(i);
@@ -228,15 +178,13 @@ template <class Hash=GHashKey_wyHash<const char*>, class Eq=GHashKey_Eq<const ch
 
 	inline void Clear() {
 		khInt_t nb=this->n_buckets();
-		khInt_t i=0;
-		for (khInt_t left=this->count; left; --left, ++i) { //stops after the last used bucket
-			i=gh_next_used(this->used, i, nb);
-			if (i>=nb) break;
+		for (khInt_t i = 0; i != nb; ++i) {
+			if (!this->_used(i)) continue;
 			//deallocate string copy
 			GFREE(this->key(i));
 		}
 		lastKey=NULL;
-		this->clearTable();
+		this->clear(); //does not shrink !
 	}
 
 	inline void Reset() {
@@ -263,23 +211,21 @@ template <class K, class V, class Hash=GHashKey_wyHash<K>, class Eq=GHashKey_Eq<
     klib::KHashMap< K, V, Hash,  Eq, khInt_t> >::type  {
 protected:
 	khInt_t i_iter=0;
-	khInt_t peak=0; //largest number of items since the last Clear()
 	bool freeItems=false;
 public:
 	//---- these should be reimplemented for GHash
-	inline int Add(const K ky, const V val) { // if a key does not exist allocate a copy of the key
+	inline long int Add(const K ky, const V val) { // if a key does not exist allocate a copy of the key
 		// return -1 if the key already exists
-		int absent=-1;
+		long int absent=-1;
 		khInt_t i=this->put(ky, &absent);
 		if (absent==1) { //key was actually added
 			this->value(i)=val; //value is always copied
-			if (this->count>peak) peak=this->count;
 			return i;
 		}
 		return -1;
 	}
 	template <typename T=V> inline
-		typename std::enable_if< std::is_pointer<T>::value, int>::type
+		typename std::enable_if< std::is_pointer<T>::value, long int>::type
 			Remove(K ky) { //return index being removed
 		khInt_t i=this->get(ky);
 		  if (i!=this->end()) {
@@ -291,7 +237,7 @@ public:
 	}
 
 	template <typename T=V> inline
-		typename std::enable_if< !std::is_pointer<T>::value, int>::type
+		typename std::enable_if< !std::is_pointer<T>::value, long int>::type
 			Remove(K ky) { //return index being removed
 		  khInt_t i=this->get(ky);
 		  if (i!=this->end()) {
@@ -304,34 +250,21 @@ public:
 	template <typename T=V> inline
 		typename std::enable_if< std::is_pointer<T>::value, void>::type
 		Clear() {
-		if (freeItems) {
-			khInt_t nb=this->n_buckets();
-			khInt_t i=0;
-			for (khInt_t left=this->count; left; --left, ++i) { //stops after the last used bucket
-				i=gh_next_used(this->used, i, nb);
-				if (i>=nb) break;
-				delete this->value(i);
-			}
+		if (!freeItems) {
+			this->clear(); //does not shrink !
+			return;
 		}
-		this->clearTable();
+		khInt_t nb=this->n_buckets();
+		for (khInt_t i = 0; i != nb; ++i) {
+			if (!this->_used(i)) continue;
+			if (freeItems) delete this->value(i);
+		}
+		this->clear();
 	}
 
 	template <typename T=V> inline
 		typename std::enable_if< !std::is_pointer<T>::value, void>::type
-		Clear() { this->clearTable(); }
-
-	// empties the table (the items must have been released already); nothing to
-	// do for a table without items, and a large table that was not needed is freed
-	inline void clearTable() {
-		khInt_t nb=this->n_buckets();
-		if (peak<this->count) peak=this->count; //items can also be added with put()
-		if (nb>(khInt_t)GHASH_SHRINK_MIN && peak<(nb>>GHASH_SHRINK_SPARSE)) {
-			GFREE(this->used); GFREE(this->keys);
-			this->bits=0; this->count=0;
-		}
-		else if (this->count) this->clear();
-		peak=0;
-	}
+		Clear() { this->clear(); }
 
 	inline void Reset() {
 		this->Clear();
@@ -398,8 +331,8 @@ public:
 		//returns a pointer to next key entry in the table (NULL if no more)
 		if (this->count==0) return NULL;
 		khInt_t nb=this->n_buckets();
-		i_iter=gh_next_used(this->used, i_iter, nb);
-		if (i_iter>=nb) return NULL;
+		while (i_iter<nb && !this->_used(i_iter)) i_iter++;
+		if (i_iter==nb) return NULL;
 		val=this->value(i_iter);
 		K* k=&(this->key(i_iter));
 		++i_iter;
@@ -412,8 +345,8 @@ public:
 		//returns a pointer to next key entry in the table (NULL if no more)
 		if (this->count==0) return NULL;
 		khInt_t nb=this->n_buckets();
-		i_iter=gh_next_used(this->used, i_iter, nb);
-		if (i_iter>=nb) return NULL;
+		while (i_iter<nb && !this->_used(i_iter)) i_iter++;
+		if (i_iter==nb) return NULL;
 		val=this->value(i_iter);
 		K k = this->key(i_iter);
 		++i_iter;
@@ -426,8 +359,8 @@ public:
 		//returns a pointer to next key entry in the table (NULL if no more)
 		if (this->count==0) return NULL;
 		khInt_t nb=this->n_buckets();
-		i_iter=gh_next_used(this->used, i_iter, nb);
-		if (i_iter>=nb) return NULL;
+		while (i_iter<nb && !this->_used(i_iter)) i_iter++;
+		if (i_iter==nb) return NULL;
 		T* val=&(this->value(i_iter));
 		++i_iter;
 		return val;
@@ -439,8 +372,8 @@ public:
 		//returns a pointer to next key entry in the table (NULL if no more)
 		if (this->count==0) return NULL;
 		khInt_t nb=this->n_buckets();
-		i_iter=gh_next_used(this->used, i_iter, nb);
-		if (i_iter>=nb) return NULL;
+		while (i_iter<nb && !this->_used(i_iter)) i_iter++;
+		if (i_iter==nb) return NULL;
 		T val=this->value(i_iter);
 		++i_iter;
 		return val;
@@ -462,16 +395,15 @@ public:
 		this->freeItems=doFree;
 	};
 	//---- these should be now reimplemented
-	inline int Add(const char* ky, const V val) { // if a key does not exist allocate a copy of the key
+	inline long int Add(const char* ky, const V val) { // if a key does not exist allocate a copy of the key
 		// return -1 if the key already exists
-		int absent=-1;
+		long int absent=-1;
 		khInt_t i=this->put(ky, &absent);
 		if (absent==1) { //key was actually added
 			const char* s=Gstrdup(ky);
 			this->key(i)=s; //store a copy of the key string
 			lastKey=s;
 			this->value(i)=val; //value is always copied
-			if (this->count>this->peak) this->peak=this->count;
 			return i;
 		}
 		return -1;
@@ -480,7 +412,7 @@ public:
 	inline const char* getLastKey() { return lastKey; }
 
 	template <typename T=V> inline
-		typename std::enable_if< std::is_pointer<T>::value, int>::type
+		typename std::enable_if< std::is_pointer<T>::value, long int>::type
 	Remove(const char* ky) { //return index being removed
 		  khInt_t i=this->get(ky);
 		  if (i!=this->end()) {
@@ -495,7 +427,7 @@ public:
 	}
 
 	template <typename T=V> inline
-		typename std::enable_if< !std::is_pointer<T>::value, int>::type
+		typename std::enable_if< !std::is_pointer<T>::value, long int>::type
 	Remove(const char* ky) { //return index being removed
 		  khInt_t i=this->get(ky);
 		  if (i!=this->end()) {
@@ -512,29 +444,25 @@ public:
 		typename std::enable_if< std::is_pointer<T>::value, void>::type
 		Clear() {
 		khInt_t nb=this->n_buckets();
-		khInt_t i=0;
-		for (khInt_t left=this->count; left; --left, ++i) { //stops after the last used bucket
-			i=gh_next_used(this->used, i, nb);
-			if (i>=nb) break;
+		for (khInt_t i = 0; i != nb; ++i) {
+			if (!this->_used(i)) continue;
 			if (this->freeItems) delete this->value(i);
 			GFREE(this->key(i));
 		}
 		lastKey=NULL;
-		this->clearTable();
+		this->clear();
 	}
 
 	template <typename T=V> inline
 		typename std::enable_if< !std::is_pointer<T>::value, void>::type
 		Clear() {
 		khInt_t nb=this->n_buckets();
-		khInt_t i=0;
-		for (khInt_t left=this->count; left; --left, ++i) { //stops after the last used bucket
-			i=gh_next_used(this->used, i, nb);
-			if (i>=nb) break;
+		for (khInt_t i = 0; i != nb; ++i) {
+			if (! this->_used(i) ) continue;
 			GFREE(this->key(i));
 		}
 		lastKey=NULL;
-		this->clearTable();
+		this->clear();
 	}
 
 	inline void Reset() {
@@ -549,6 +477,6 @@ public:
 };
 
 template<typename T>
- using GIntHash = GHashMap<int, T, GHashKey_xxHash32<int>, GHashKey_Eq<int>, uint32_t>;
+ using GIntHash = GHashMap<long int, T, GHashKey_xxHash32<long int>, GHashKey_Eq<long int>, uint32_t>;
 
 #endif

@@ -8,11 +8,11 @@ GFaSeqGet* fastaSeqGet(GFastaDb& gfasta, const char* seqid) {
 }
 
 
-void GSubSeq::setup(uint sstart, int slen, int sovl, int qfrom, int qto, uint maxseqlen) {
+void GSubSeq::setup(uint64 sstart, long int slen, long int sovl, long int qfrom, long int qto, uint64 maxseqlen) {
      if (sovl==0) {
        GFREE(sq);
        sqstart=sstart;
-       uint max_len=(maxseqlen>0) ? maxseqlen : MAX_FASUBSEQ;
+       uint64 max_len=(maxseqlen>0) ? maxseqlen : MAX_FASUBSEQ;
        sqlen = (slen==0 ? max_len : slen);
        GMALLOC(sq, sqlen);
        return;
@@ -37,7 +37,7 @@ void GFaSeqGet::finit(const char* fn, off_t fofs, bool validate) {
  lastsub=new GSubSeq();
 }
 
-GFaSeqGet::GFaSeqGet(const char* faname, uint seqlen, off_t fseqofs, int l_len, int l_blen):fname(NULL),
+GFaSeqGet::GFaSeqGet(const char* faname, uint64 seqlen, off_t fseqofs, long int l_len, long int l_blen):fname(NULL),
 		fh(NULL), fseqstart(0), seq_len(0), line_len(0),
 		line_blen(0), lastsub(NULL), seqname(NULL) {
 //for GFastaIndex use mostly -- the important difference is that
@@ -51,7 +51,7 @@ GFaSeqGet::GFaSeqGet(const char* faname, uint seqlen, off_t fseqofs, int l_len, 
   line_blen=l_blen;
   seq_len=seqlen;
   if (line_blen<line_len)
-       GError("Error (GFaSeqGet): invalid line length info (len=%d, blen=%d)\n",
+       GError("Error (GFaSeqGet): invalid line length info (len=%ld, blen=%ld)\n",
               line_len, line_blen);
   fseqstart=fseqofs;
   lastsub=new GSubSeq();
@@ -74,7 +74,7 @@ void GFaSeqGet::initialParse(off_t fofs, bool checkall) {
  GDynArray<char> fseqname(64);
  fseqname.DetachPtr(); //will not free the allocated memory
  fseqstart=fofs;
- int c=getc(fh);
+ long int c=getc(fh);
  fseqstart++;
  if (c!='>') //fofs must be at the beginning of a FASTA record!
 	 GError("Error (GFaSeqGet): not a FASTA record?\n");
@@ -93,7 +93,7 @@ void GFaSeqGet::initialParse(off_t fofs, bool checkall) {
  seqname=fseqname(); //takeover the string pointer
  if (c==EOF) GError(gfa_ERRPARSE);
  line_len=0;
- uint lendlen=0;
+ uint64 lendlen=0;
  while ((c=getc(fh))!=EOF) {
   if (c=='\n' || c=='\r') { //end of line encountered
      if (line_len>0) { //end of the first "sequence" line
@@ -119,8 +119,8 @@ void GFaSeqGet::initialParse(off_t fofs, bool checkall) {
  if (c==EOF) return;
  // -- you don't need to check it all if you're sure it's safe
  if (checkall) { //validate the rest of the FASTA records
-   uint llen=0; //last line length
-   uint elen=0; //length of last line ending
+   uint64 llen=0; //last line length
+   uint64 elen=0; //length of last line ending
    bool waseol=true;
    while ((c=getc(fh))!=EOF) {
      if (c=='>' && waseol) { ungetc(c,fh); break; }
@@ -149,16 +149,16 @@ void GFaSeqGet::initialParse(off_t fofs, bool checkall) {
  fseeko(fh,fseqstart,SEEK_SET);
 }
 
-const char* GFaSeqGet::subseq(uint cstart, int& clen) {
+const char* GFaSeqGet::subseq(uint64 cstart, long int& clen) {
   //cstart is 1-based genomic coordinate within current fasta sequence
-   int maxlen=(seq_len>0)?seq_len : MAX_FASUBSEQ;
-   //GMessage("--> call: subseq(%u, %d)\n", cstart, clen);
+   long int maxlen=(seq_len>0)?seq_len : MAX_FASUBSEQ;
+   //GMessage("--> call: subseq(%u, %ld)\n", cstart, clen);
   if (clen>maxlen) {
-    GMessage("Error (GFaSeqGet): subsequence cannot be larger than %d\n", maxlen);
+    GMessage("Error (GFaSeqGet): subsequence cannot be larger than %ld\n", maxlen);
     return NULL;
     }
   if (seq_len>0 && clen+cstart-1>seq_len) {
-     //GMessage("Error (GFaSeqGet): end coordinate (%d) cannot be larger than sequence length %d\n", clen+cstart-1, seq_len);
+     //GMessage("Error (GFaSeqGet): end coordinate (%ld) cannot be larger than sequence length %ld\n", clen+cstart-1, seq_len);
      //Adjust request:
      clen=seq_len-cstart+1;
      }
@@ -169,21 +169,21 @@ const char* GFaSeqGet::subseq(uint cstart, int& clen) {
     return (const char*)lastsub->sq;
     }
   //allow extension up to MAX_FASUBSEQ
-  uint bstart=lastsub->sqstart;
-  uint bend=lastsub->sqstart+lastsub->sqlen-1;
-  uint cend=cstart+clen-1;
-  int qlen=0; //only the extra len to be allocated/appended/prepended
-  uint qstart=cstart; //start coordinate of the new seq block of length qlen to be read from file
-  int newlen=0; //the new total length of the buffered sequence lastsub->sq
-  int kovl=0;
-  int czfrom=0;//0-based offsets for copying a previously read sequence chunk
-  int czto=0;
-  uint newstart=cstart;
+  uint64 bstart=lastsub->sqstart;
+  uint64 bend=lastsub->sqstart+lastsub->sqlen-1;
+  uint64 cend=cstart+clen-1;
+  long int qlen=0; //only the extra len to be allocated/appended/prepended
+  uint64 qstart=cstart; //start coordinate of the new seq block of length qlen to be read from file
+  long int newlen=0; //the new total length of the buffered sequence lastsub->sq
+  long int kovl=0;
+  long int czfrom=0;//0-based offsets for copying a previously read sequence chunk
+  long int czto=0;
+  uint64 newstart=cstart;
   if (cstart>=bstart && cend<=bend) { //new reg contained within existing buffer
      return (const char*) &(lastsub->sq[cstart-bstart]) ;
     }
   //extend downward
-  uint newend=GMAX(cend, bend);
+  uint64 newend=GMAX(cend, bend);
   if (cstart<bstart) { //requested start < old buffer start
     newstart=cstart;
     newlen=(newend-newstart+1);
@@ -201,7 +201,7 @@ const char* GFaSeqGet::subseq(uint cstart, int& clen) {
          qlen=bstart-cstart;
          loadsubseq(newstart, qlen);
          qlen=newend-bend;
-         int toread=qlen;
+         long int toread=qlen;
          loadsubseq(bend+1, qlen);
          clen-=(toread-qlen);
          lastsub->sqlen=clen;
@@ -243,16 +243,16 @@ const char* GFaSeqGet::subseq(uint cstart, int& clen) {
     }
   lastsub->setup(newstart, newlen, kovl, czfrom, czto, seq_len); //this should realloc but copy any overlapping region
   lastsub->sqlen-=qlen; //appending may result in a premature eof
-  int toread=qlen;
+  long int toread=qlen;
   loadsubseq(qstart, qlen); //read the missing chunk, if any
   clen-=(toread-qlen);
   lastsub->sqlen+=qlen;
   return (const char*)(lastsub->sq+(cstart-newstart));
 }
 
-char* GFaSeqGet::copyRange(uint cstart, uint cend, bool revCmpl, bool upCase) {
+char* GFaSeqGet::copyRange(uint64 cstart, uint64 cend, bool revCmpl, bool upCase) {
   if (cstart>cend) { Gswap(cstart, cend); }
-  int clen=cend-cstart+1;
+  long int clen=cend-cstart+1;
   const char* gs=subseq(cstart, clen);
   if (gs==NULL) return NULL;
   char* r=NULL;
@@ -261,32 +261,32 @@ char* GFaSeqGet::copyRange(uint cstart, uint cend, bool revCmpl, bool upCase) {
   memcpy((void*)r,(void*)gs, clen);
   if (revCmpl) reverseComplement(r,clen);
   if (upCase) {
-       for (int i=0;i<clen;i++)
+       for (long int i=0;i<clen;i++)
             r[i]=toupper(r[i]);
        }
   return r;
  }
 
-const char* GFaSeqGet::loadsubseq(uint cstart, int& clen) {
+const char* GFaSeqGet::loadsubseq(uint64 cstart, long int& clen) {
   //assumes enough lastsub->sq space allocated previously
   //only loads the requested clen chars from file, at offset &lastsub->sq[cstart-lastsub->sqstart]
   if (cstart>seq_len || lastsub->sqstart>cstart) {
 	   clen=0; //invalid request
 	   return NULL;
   }
-  int eol_size=line_blen-line_len;
-  char* seqp=lastsub->sq+(int)(cstart-lastsub->sqstart); //should be positive offset?
+  long int eol_size=line_blen-line_len;
+  char* seqp=lastsub->sq+(long int)(cstart-lastsub->sqstart); //should be positive offset?
   //find the proper file offset and read the appropriate lines
   cstart--; //seq start offset, 0-based
-  int lineofs = cstart % line_len;
+  long int lineofs = cstart % line_len;
   //file offset, relative to the first letter of the sequence in the file
-  off_t f_start= ((int)(cstart/line_len))*line_blen + lineofs;
-  uint letters_toread=clen; //actual sequence letters to read
-  int maxlen=(seq_len>0)? seq_len-cstart : MAX_FASUBSEQ ;
+  off_t f_start= ((long int)(cstart/line_len))*line_blen + lineofs;
+  uint64 letters_toread=clen; //actual sequence letters to read
+  long int maxlen=(seq_len>0)? seq_len-cstart : MAX_FASUBSEQ ;
   if (clen==0) letters_toread=maxlen; //read max allowed, or to the end of file
-  uint c_end=cstart+letters_toread; //cstart+clen
-  off_t f_end= ((int)(c_end/line_len))*line_blen + c_end % line_len;
-  int bytes_toRead=f_end-f_start;
+  uint64 c_end=cstart+letters_toread; //cstart+clen
+  off_t f_end= ((long int)(c_end/line_len))*line_blen + c_end % line_len;
+  long int bytes_toRead=f_end-f_start;
   f_start+=fseqstart; // file offset from the beginning of the file
   fseeko(fh, f_start, SEEK_SET);
   size_t actual_read=0;
@@ -298,12 +298,12 @@ const char* GFaSeqGet::loadsubseq(uint cstart, int& clen) {
 	  clen=0;
 	  return (const char*)seqp;
   }
-  uint mp=0; //current read offset in smem
-  uint sublen=0; //current sequence letter storage offset in seqp
+  uint64 mp=0; //current read offset in smem
+  uint64 sublen=0; //current sequence letter storage offset in seqp
   //copySeqOnly(seqp, smem, actualrlen);
   bool rdone=false;
   if (lineofs>0) { //read the partial first line
-    uint reqrlen=line_len-lineofs;
+    uint64 reqrlen=line_len-lineofs;
     if (reqrlen>letters_toread) {
     	reqrlen=letters_toread; //in case we need to read just a few chars
     	rdone=true;

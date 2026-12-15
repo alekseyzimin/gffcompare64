@@ -7,8 +7,8 @@
 
 class GSubSeq {
  public:
-  uint sqstart; //1-based coord of subseq start on sequence
-  uint sqlen;   //length of subseq loaded
+  uint64 sqstart; //1-based coord of subseq start on sequence
+  uint64 sqlen;   //length of subseq loaded
   char* sq; //actual subsequence data will be stored here
                 // (with end-of-line characters removed)
 
@@ -32,7 +32,7 @@ class GSubSeq {
      GFREE(sq);
      }
   // genomic, 1-based coordinates:
-  void setup(uint sstart, int slen, int sovl=0, int qfrom=0, int qto=0, uint maxseqlen=0);
+  void setup(uint64 sstart, long int slen, long int sovl=0, long int qfrom=0, long int qto=0, uint64 maxseqlen=0);
     //check for overlap with previous window and realloc/extend appropriately
     //returns offset from seq that corresponds to sstart
     // the window will keep extending until MAX_FASUBSEQ is reached
@@ -43,13 +43,13 @@ class GFaSeqGet {
   char* fname; //file name where the sequence resides
   FILE* fh;
   off_t fseqstart; //file offset where the sequence actually starts
-  uint seq_len; //total sequence length, if known (when created from GFastaIndex)
-  uint line_len; //length of each line of text
-  uint line_blen; //binary length of each line
+  uint64 seq_len; //total sequence length, if known (when created from GFastaIndex)
+  uint64 line_len; //length of each line of text
+  uint64 line_blen; //binary length of each line
                  // = line_len + number of EOL character(s)
   GSubSeq* lastsub;
   void initialParse(off_t fofs=0, bool checkall=true);
-  const char* loadsubseq(uint cstart, int& clen);
+  const char* loadsubseq(uint64 cstart, long int& clen);
   void finit(const char* fn, off_t fofs, bool validate);
  public:
   //GStr seqname; //current sequence name
@@ -70,7 +70,7 @@ class GFaSeqGet {
      finit(fn,0,validate);
   }
 
-  GFaSeqGet(const char* faname, uint seqlen, off_t fseqofs, int l_len, int l_blen);
+  GFaSeqGet(const char* faname, uint64 seqlen, off_t fseqofs, long int l_len, long int l_blen);
   //constructor from GFastaIndex record
 
   GFaSeqGet(FILE* f, off_t fofs=0, bool validate=false);
@@ -84,27 +84,27 @@ class GFaSeqGet {
     delete lastsub;
   }
 
-  const char* seq(uint cstart=1, int clen=0) {
-	  int cend = clen==0 ? 0 : cstart+clen-1;
+  const char* seq(uint64 cstart=1, long int clen=0) {
+	  long int cend = clen==0 ? 0 : cstart+clen-1;
 	  return getRange(cstart, cend);
   }
 
-  const char* subseq(uint cstart, int& clen);
-  const char* getRange(uint cstart=1, uint cend=0) {
+  const char* subseq(uint64 cstart, long int& clen);
+  const char* getRange(uint64 cstart=1, uint64 cend=0) {
       if (cend==0) cend=(seq_len>0)?seq_len : MAX_FASUBSEQ;
       if (cstart>cend) { Gswap(cstart, cend); }
-      int clen=cend-cstart+1;
-      //int rdlen=clen;
+      long int clen=cend-cstart+1;
+      //long int rdlen=clen;
       return subseq(cstart, clen);
   }
 
   //caller is responsible for deallocating the return string
-  char* copyRange(uint cstart, uint cend, bool revCmpl=false, bool upCase=false);
+  char* copyRange(uint64 cstart, uint64 cend, bool revCmpl=false, bool upCase=false);
 
   //uncached, read and return allocated buffer
   //caller is responsible for deallocating the return string
-  char* fetchSeq(int* retlen=NULL) {
-  	int clen=(seq_len>0) ? seq_len : MAX_FASUBSEQ;
+  char* fetchSeq(long int* retlen=NULL) {
+  	long int clen=(seq_len>0) ? seq_len : MAX_FASUBSEQ;
   	if (lastsub) { delete lastsub; lastsub=NULL; }
   	subseq(1, clen);
   	if (retlen) *retlen=clen;
@@ -122,20 +122,20 @@ class GFaSeqGet {
   void loadall(uint32 max_len=0) {
     //TODO: better read the whole sequence differently here - line by line
     //so when EOF or another '>' line is found, the reading stops!
-    int clen=(seq_len>0) ? seq_len : ((max_len>0) ? max_len : MAX_FASUBSEQ);
+    long int clen=(seq_len>0) ? seq_len : ((max_len>0) ? max_len : MAX_FASUBSEQ);
     subseq(1, clen);
     }
-  void load(uint cstart, uint cend) {
+  void load(uint64 cstart, uint64 cend) {
      //cache as much as possible
       if (seq_len>0 && cend>seq_len) cend=seq_len; //correct a bad request
-      int clen=cend-cstart+1;
+      long int clen=cend-cstart+1;
       subseq(cstart, clen);
      }
-  int getsublen() { return lastsub!=NULL ? lastsub->sqlen : 0 ; }
-  int getseqlen() { return seq_len; } //known when loaded with GFastaIndex
+  long int getsublen() { return lastsub!=NULL ? lastsub->sqlen : 0 ; }
+  long int getseqlen() { return seq_len; } //known when loaded with GFastaIndex
   off_t getseqofs() { return fseqstart; }
-  int getLineLen() { return line_len; }
-  int getLineBLen() { return line_blen; }
+  long int getLineLen() { return line_len; }
+  long int getLineBLen() { return line_blen; }
   //reads a subsequence starting at genomic coordinate cstart (1-based)
  };
 
@@ -144,7 +144,7 @@ class GFastaDb {
  public:
   char* fastaPath;
   GFastaIndex* faIdx; //could be a cdb .cidx file
-  //int last_fetchid;
+  //long int last_fetchid;
   const char* last_seqname;
   GFaSeqGet* faseq;
   //GCdbYank* gcdb;
@@ -164,8 +164,8 @@ class GFastaDb {
      //GStr gseqpath(fpath);
      if (fileExists(fastaPath)>1) { //exists and it's not a directory
             char* fainame=Gstrdup(fastaPath,4);
-            int fainamelen=strlen(fainame);
-            //int fainame_len=strlen(fainame);
+            long int fainamelen=strlen(fainame);
+            //long int fainame_len=strlen(fainame);
             if (trimSuffix(fastaPath, ".fai")) {
                //.fai index file given directly
                if (!fileExists(fastaPath))
@@ -231,9 +231,9 @@ class GFastaDb {
 
   char* getFastaFile(const char* gseqname) {
 	if (fastaPath==NULL) return NULL;
-	int gnl=strlen(gseqname);
+	long int gnl=strlen(gseqname);
 	char* s=Gstrdup(fastaPath, gnl+8);
-	int slen=strlen(s);
+	long int slen=strlen(s);
 	if (s[slen-1]!='/') {//CHPATHSEP ?
 	  s[slen]='/';
 	  slen++;

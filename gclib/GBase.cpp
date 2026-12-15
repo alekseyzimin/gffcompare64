@@ -11,14 +11,14 @@
 #endif
 
 //#ifdef _WIN32
-// int (WINAPIV * __vsnprintf)(char *, size_t, const char*, va_list) = _vsnprintf;
+// long int (WINAPIV * __vsnprintf)(char *, size_t, const char*, va_list) = _vsnprintf;
 //#endif
 
 //************************* Debug helpers **************************
 // Assert failed routine
-void GAssert(const char* expression, const char* filename, unsigned int lineno){
+void GAssert(const char* expression, const char* filename, unsigned long int lineno){
   char msg[4096];
-  sprintf(msg,"%s(%d): ASSERT(%s) failed.\n",filename,lineno,expression);
+  sprintf(msg,"%s(%ld): ASSERT(%s) failed.\n",filename,lineno,expression);
   fprintf(stderr,"%s",msg);
   #ifdef DEBUG
   // modify here if you [don't] want a core dump
@@ -74,7 +74,7 @@ void GMessage(const char* format,...){
   }
 
 
-char* Gstrdup(const char* str, int xtracap) {
+char* Gstrdup(const char* str, long int xtracap) {
   if (str==NULL) return NULL;
   char *copy=NULL;
   GMALLOC(copy, strlen(str)+1+xtracap);
@@ -99,7 +99,7 @@ char* Gstrdup(const char* sfrom, const char* sto) {
   return copy;
   }
 
-int Gstrcmp(const char* a, const char* b, int n) {
+long int Gstrcmp(const char* a, const char* b, long int n) {
  if (a==NULL || b==NULL) {
    return a==NULL ? -1 : 1;
    }
@@ -109,8 +109,8 @@ int Gstrcmp(const char* a, const char* b, int n) {
  }
 }
 
-int G_mkdir(const char* path, int perms = (S_IRWXU | S_IRGRP | S_IXGRP | S_IROTH | S_IXOTH) ) {
-   //int perms=(S_IRWXU | S_IRGRP | S_IXGRP | S_IROTH | S_IXOTH) ) {
+long int G_mkdir(const char* path, long int perms = (S_IRWXU | S_IRGRP | S_IXGRP | S_IROTH | S_IXOTH) ) {
+   //long int perms=(S_IRWXU | S_IRGRP | S_IXGRP | S_IROTH | S_IXOTH) ) {
  #ifdef _WIN32
      //return _mkdir(path);
      return !CreateDirectoryA(path, NULL);
@@ -119,7 +119,7 @@ int G_mkdir(const char* path, int perms = (S_IRWXU | S_IRGRP | S_IXGRP | S_IROTH
  #endif
 }
 
-int Grmdir(const char *path) {
+long int Grmdir(const char *path) {
 #ifdef _WIN32
   return !RemoveDirectoryA(path);
 #else
@@ -129,7 +129,7 @@ int Grmdir(const char *path) {
 
 void Gmktempdir(char* templ) {
 #ifdef _WIN32
-  int blen=strlen(templ);
+  long int blen=strlen(templ);
   char* pt=templ+blen-1;
   //on Windows this needs a plain file name template, without directory prefix
   blen=1;
@@ -185,17 +185,17 @@ char* Grealpath(const char *path, char *resolved_path) {
 }
 
 
-int Gmkdir(const char *path, bool recursive, int perms) {
+long int Gmkdir(const char *path, bool recursive, long int perms) {
 	if (path==NULL || path[0]==0) return -1;
 	mode_t process_mask = umask(0); //is this really needed?
 	if (!recursive) {
-	   int r=G_mkdir(path, perms);
+	   long int r=G_mkdir(path, perms);
 	   if (r!=0)
 	      GMessage("Warning: G_mkdir(%s) failed: %s\n", path, strerror(errno));
 	   umask(process_mask);
 	   return r;
 	   }
-	int plen=strlen(path);
+	long int plen=strlen(path);
 	char* gpath=NULL;
 	//make sure gpath ends with /
 	if (path[plen-1]=='/') {
@@ -212,7 +212,7 @@ int Gmkdir(const char *path, bool recursive, int perms) {
 	GDynArray<char*> dirstack(4); // stack of directories that should be created
 	while (psep>gpath && *(psep-1)=='/') --psep; //skip double slashes
     *psep='\0';
-    int fexists=0;
+    long int fexists=0;
 	while ((fexists=fileExists(gpath))==0) {
       dirstack.Push(psep);
       do { --psep; } while (psep>gpath && *psep!='/');
@@ -223,7 +223,7 @@ int Gmkdir(const char *path, bool recursive, int perms) {
 	if (psep) *psep='/';
 	while (dirstack.Count()>0) {
 		psep=dirstack.Pop();
-		int mkdir_err=0;
+		long int mkdir_err=0;
 		if ((mkdir_err=G_mkdir(gpath, perms))!=0) {
 				GMessage("Warning: mkdir(%s) failed: %s\n", gpath, strerror(errno));
 			GFREE(gpath);
@@ -265,7 +265,7 @@ void GRangeParser::parse(char* s) {
 	   this->start=0;
 	   this->end=0;
 	   this->strand=0;
-	   int slen=strlen(s);
+	   long int slen=strlen(s);
 	   if (slen==0) return;
 	   while (isspace(s[slen-1])) { slen--; s[slen]=0; } //trim trailing spaces
 	   while (isspace(*s)) { ++s; --slen; } //trim prefix spaces
@@ -337,23 +337,23 @@ bool GstrEq(const char* a, const char* b) {
 
 
 #ifdef __CYGWIN__
-int strcasecmp (const char *s1, const char *s2) {
-  int d = 0;
+long int strcasecmp (const char *s1, const char *s2) {
+  long int d = 0;
   for ( ; ; ) {
-     const int c1 = tolower(*s1++);
-     const int c2 = tolower(*s2++);
+     const long int c1 = tolower(*s1++);
+     const long int c2 = tolower(*s2++);
      if (((d = c1 - c2) != 0) || (c2 == '\0'))
        break;
   }
   return d;
 }
 
-int strncasecmp (const char *s1, const char *s2,
+long int strncasecmp (const char *s1, const char *s2,
                   size_t n) {
-  int d = 0;
+  long int d = 0;
   for ( ; n != 0; n--) {
-     const int c1 = tolower(*s1++);
-     const int c2 = tolower(*s2++);
+     const long int c1 = tolower(*s1++);
+     const long int c2 = tolower(*s2++);
      if (((d = c1 - c2) != 0) || (c2 == '\0'))
        break;
   }
@@ -368,18 +368,18 @@ bool GstriEq(const char* a, const char* b) {
 	 return (strcasecmp(a, b)==0);
 }
 
-int Gstricmp(const char* a, const char* b, int n) {
+long int Gstricmp(const char* a, const char* b, long int n) {
  if (a==NULL || b==NULL) return a==NULL ? -1 : 1;
  if (n>=0) return strncasecmp(a,b,n);
       else return strcasecmp(a,b);
 }
 
-int strsplit(char* str, GDynArray<char*>& fields, const char* delim, int maxfields) {
+long int strsplit(char* str, GDynArray<char*>& fields, const char* delim, long int maxfields) {
  //splits by placing 0 where any of the delim chars are found, setting fields[] to the beginning
  //of each field (stopping after maxfields); returns number of fields parsed
- int tidx=0;
+ long int tidx=0;
  bool afterdelim=true;
- int i=0;
+ long int i=0;
  fields.Reset();
  while (str[i]!=0 && tidx<maxfields) {
     if (afterdelim) {
@@ -399,12 +399,12 @@ int strsplit(char* str, GDynArray<char*>& fields, const char* delim, int maxfiel
  return tidx;
 }
 
-int strsplit(char* str, GDynArray<char*>& fields, const char delim, int maxfields) {
+long int strsplit(char* str, GDynArray<char*>& fields, const char delim, long int maxfields) {
   //splits by placing 0 where delim is found, setting fields[] to the beginning
   //of each field (stopping after maxfields); returns number of fields parsed
-  int tidx=0;
+  long int tidx=0;
   bool afterdelim=true;
-  int i=0;
+  long int i=0;
   fields.Reset();
   while (str[i]!=0 && tidx<maxfields) {
      if (afterdelim) {
@@ -424,12 +424,12 @@ int strsplit(char* str, GDynArray<char*>& fields, const char delim, int maxfield
   return tidx;
 }
 
-int strsplit(char* str,  GDynArray<char*>& fields, int maxfields) {
+long int strsplit(char* str,  GDynArray<char*>& fields, long int maxfields) {
   //splits by placing 0 where delim is found, setting fields[] to the beginning
   //of each field (stopping after maxfields); returns number of fields parsed
-  int tidx=0;
+  long int tidx=0;
   bool afterdelim=true;
-  int i=0;
+  long int i=0;
   fields.Reset();
   while (str[i]!=0 && tidx<maxfields) {
      if (afterdelim) {
@@ -460,7 +460,7 @@ char* Gsubstr(const char* str, char* from, char* to) {
     while (to[1]) to++;
     }
  if (to<from) return newEmptyStr();
- int newlen=to-from+1;
+ long int newlen=to-from+1;
  char* subs=NULL;
  GMALLOC(subs, newlen);
  memcpy(subs, str, newlen-1);
@@ -476,10 +476,10 @@ char* replaceStr(char* &str, char* newvalue) {
  return str;
  }
 
-void* Gmemscan(void *mem, unsigned int len,
-                   void *part, unsigned int partlen) {
+void* Gmemscan(void *mem, unsigned long int len,
+                   void *part, unsigned long int partlen) {
 char* p;
-unsigned int restlen=len-partlen+1;
+unsigned long int restlen=len-partlen+1;
 void* oldp=mem;
 while ( (p=(char*)memchr(oldp, ((char*)part)[0], restlen))!=NULL) {
   //located first char, try to match the rest:
@@ -512,9 +512,9 @@ char* rstrchr(char* str, char ch) {  /* returns a pointer to the rightmost
   The given buf is resized to read the entire line in memory
     -- even when it's abnormally long
   */
-char* fgetline(char* & buf, int& buf_cap, FILE *stream, off_t* f_pos, int* linelen) {
+char* fgetline(char* & buf, long int& buf_cap, FILE *stream, off_t* f_pos, long int* linelen) {
   //reads a char at a time until \n and/or \r are encountered
-  int c=0;
+  long int c=0;
   GDynArray<char> arr(buf, buf_cap);
   off_t fpos=(f_pos!=NULL) ? *f_pos : 0;
   while ((c=getc(stream))!=EOF) {
@@ -543,7 +543,7 @@ char* fgetline(char* & buf, int& buf_cap, FILE *stream, off_t* f_pos, int* linel
 char* GLineReader::getLine(FILE* stream, off_t& f_pos) {
    if (pushed) { pushed=false; return buf(); }
    //reads a char at a time until \n and/or \r are encountered
-   int c=0;
+   long int c=0;
    textlen=0;
    buf.Reset(); //len = 0
    while ((c=getc(stream))!=EOF) {
@@ -577,42 +577,42 @@ char* GLineReader::getLine(FILE* stream, off_t& f_pos) {
 char* strchrs(const char* s, const char* chrs) {
   if (s==NULL || chrs==NULL || *chrs=='\0' || *s=='\0')
          return NULL;
-  unsigned int l=strlen(s);
-  unsigned int r=strcspn(s, chrs);
+  unsigned long int l=strlen(s);
+  unsigned long int r=strcspn(s, chrs);
   if (r==l) return NULL;
   return ((char*)s+r);
 }
 
 char* upCase(const char* str) {
  if (str==NULL) return NULL;
- int len=strlen(str);
+ long int len=strlen(str);
  char* upstr=NULL;
  GMALLOC(upstr, len+1);
  upstr[len]='\0';
- for (int i=0;i<len;i++) upstr[i]=toupper(str[i]);
+ for (long int i=0;i<len;i++) upstr[i]=toupper(str[i]);
  return upstr;
  }
 
 char* loCase(const char* str) {
  if (str==NULL) return NULL;
- int len=strlen(str);
+ long int len=strlen(str);
  char* lostr=NULL;
  GMALLOC(lostr, len+1);
  lostr[len]='\0';
- for (int i=0;i<len;i++) lostr[i]=tolower(str[i]);
+ for (long int i=0;i<len;i++) lostr[i]=tolower(str[i]);
  return lostr;
  }
 
 char* strlower(char * str) {//changes string in place
   if (str==NULL) return NULL;
-  int i=0;
+  long int i=0;
   while (str[i]!=0) { str[i]=tolower(str[i]); i++; }
   return str;
 }
 
 char* strupper(char * str) {//changes string in place
   if (str==NULL) return NULL;
-  int i=0;
+  long int i=0;
   while (str[i]!=0) { str[i]=toupper(str[i]); i++; }
   return str;
 }
@@ -630,7 +630,7 @@ bool chrInStr(char c, const char* str) {
 
 char* rstrfind(const char* str, const char* substr) {
 /* like rindex() for a string */
- int l,i;
+ long int l,i;
  if (str==NULL || *str=='\0') return NULL;
  if (substr==NULL || *substr=='\0') return NULL;
  l=strlen(substr);
@@ -647,7 +647,7 @@ char* rstrfind(const char* str, const char* substr) {
 
 char* strifind(const char* str,  const char* substr) {
  // case insensitive version of strstr -- finding a string within another
-  int l,i;
+  long int l,i;
   if (str==NULL || *str==0) return NULL;
   if (substr==NULL || *substr==0) return NULL;
   l=strlen(substr);
@@ -665,14 +665,14 @@ char* strifind(const char* str,  const char* substr) {
 // tests if string s has the given prefix
 bool startsWith(const char* s, const char* prefix) {
  if (prefix==NULL || s==NULL) return false;
- int i=0;
+ long int i=0;
  while (prefix[i]!='\0' && prefix[i]==s[i]) i++;
  return (prefix[i]=='\0');
  }
 
 bool startsiWith(const char* s, const char* prefix) {
  if (prefix==NULL || s==NULL) return false;
- int i=0;
+ long int i=0;
  while (prefix[i]!='\0' && tolower(prefix[i])==tolower(s[i])) i++;
  return (prefix[i]=='\0');
  }
@@ -682,8 +682,8 @@ bool startsiWith(const char* s, const char* prefix) {
 bool endsWith(const char* s, const char* suffix) {
  if (suffix==NULL || s==NULL) return false;
  if (suffix[0]==0) return true; //special case: empty suffix
- int j=strlen(suffix)-1;
- int i=strlen(s)-1;
+ long int j=strlen(suffix)-1;
+ long int i=strlen(s)-1;
  if (i<j) return false;
  while (j>=0 && s[i]==suffix[j]) { i--; j--; }
  return (j==-1);
@@ -692,8 +692,8 @@ bool endsWith(const char* s, const char* suffix) {
 bool endsiWith(const char* s, const char* suffix) {
  if (suffix==NULL || s==NULL) return false;
  if (suffix[0]==0) return true; //special case: empty suffix
- int j=strlen(suffix)-1;
- int i=strlen(s)-1;
+ long int j=strlen(suffix)-1;
+ long int i=strlen(s)-1;
  if (i<j) return false;
  while (j>=0 && tolower(s[i])==tolower(suffix[j])) { i--; j--; }
  return (j==-1);
@@ -702,8 +702,8 @@ bool endsiWith(const char* s, const char* suffix) {
 bool trimSuffix(char* s, const char* suffix) {
 	if (suffix==NULL || s==NULL) return false;
 	if (suffix[0]==0) return true; //special case: empty suffix
-	int j=strlen(suffix)-1;
-	int i=strlen(s)-1;
+	long int j=strlen(suffix)-1;
+	long int i=strlen(s)-1;
 	if (i<j) return false;
 	while (j>=0 && s[i]==suffix[j]) { i--; j--; }
 	if (j==-1) { //suffix found
@@ -716,8 +716,8 @@ bool trimSuffix(char* s, const char* suffix) {
 bool trimiSuffix(char* s, const char* suffix) {
 	if (suffix==NULL || s==NULL) return false;
 	if (suffix[0]==0) return true; //special case: empty suffix
-	int j=strlen(suffix)-1;
-	int i=strlen(s)-1;
+	long int j=strlen(suffix)-1;
+	long int i=strlen(s)-1;
 	if (i<j) return false;
 	while (j>=0 && tolower(s[i])==tolower(suffix[j])) { i--; j--; }
 	if (j==-1) { //suffix found
@@ -728,10 +728,10 @@ bool trimiSuffix(char* s, const char* suffix) {
 }
 
 
-char* reverseChars(char* str, int slen) {
+char* reverseChars(char* str, long int slen) {
   if (slen==0) slen=strlen(str);
-  int l=0;
-  int r=slen-1;
+  long int l=0;
+  long int r=slen-1;
   char c;
   while (l<r) {
      c=str[l];str[l]=str[r];
@@ -745,7 +745,7 @@ char* rstrstr(const char* rstart, const char *lend, const char* substr) {
  //like strstr, but starts searching from right end, going up to lend and
  //returns a pointer to the last (right) matching character in str
  char *p;
- int l,i;
+ long int l,i;
  l=strlen(substr);
  p=(char*)rstart-l+1;
  while (p>=lend) {
@@ -757,9 +757,9 @@ char* rstrstr(const char* rstart, const char *lend, const char* substr) {
  }
 
 //hash function used for strings in GHash
-int strhash(const char* str){
-  int h=0;
-  int g;
+long int strhash(const char* str){
+  long int h=0;
+  long int g;
   while (*str) {
     h=(h<<4)+*str++;
     g=h&0xF0000000;
@@ -770,21 +770,21 @@ int strhash(const char* str){
   return h;
   }
 
-int djb_hash(const char* cp)
+long int djb_hash(const char* cp)
 {
-    int h = 5381;
+    long int h = 5381;
     while (*cp)
-        h = (int)(33 * h ^ (unsigned char) *cp++);
+        h = (long int)(33 * h ^ (unsigned char) *cp++);
     return (h & 0x7FFFFFFF); //always positive
     //return h;
-    //return absolute value of this int:
-    //int mask = (h >> (sizeof(int) * CHAR_BIT - 1));
+    //return absolute value of this long int:
+    //long int mask = (h >> (sizeof(long int) * CHAR_BIT - 1));
     //return (h + mask) ^ mask;
 }
 
 /* Fowler/Noll/Vo (FNV) hash function, variant 1a */
-int fnv1a_hash(const char* cp) {
-    int h = 0x811c9dc5;
+long int fnv1a_hash(const char* cp) {
+    long int h = 0x811c9dc5;
     while (*cp) {
         h ^= (unsigned char) *cp++;
         h *= 0x01000193;
@@ -825,11 +825,11 @@ const char* getFileExt(const char* filepath) {
  return (dp>sep) ? dp : NULL ;
 }
 
-int fileExists(const char* fname) {
+long int fileExists(const char* fname) {
   struct stat stFileInfo;
-  int r=0;
+  long int r=0;
   // Attempt to get the path attributes
-  int fs = stat(fname,&stFileInfo);
+  long int fs = stat(fname,&stFileInfo);
   if (fs == 0) {
       r=3;
       // We were able to get the file attributes
@@ -875,7 +875,7 @@ bool parseNumber(char* &p, double& v) {
 
  /* while ((*p>='1' && *p<='9') || *p=='0' ||
           *p=='.' || *p=='-' || tolower(*p)=='e') p++; */
- int numlen=strspn(start, "0123456789eE.-+");
+ long int numlen=strspn(start, "0123456789eE.-+");
  p=start+numlen;
  //now p is on a non-digit;
  if (*start=='-' && p==start+1) return false;
@@ -899,7 +899,7 @@ bool parseFloat(char* &p, float& v) {
  return parsed;
 }
 
-bool parseInt(char* &p, int& i) { //pointer p is advanced after the number
+bool parseInt(char* &p, long int& i) { //pointer p is advanced after the number
  while (*p==' ' || *p=='\t') p++;
  char* start=p;
  char* p0=p;
@@ -914,7 +914,7 @@ bool parseInt(char* &p, int& i) { //pointer p is advanced after the number
  }
  char* endptr=NULL;
  long l=strtol(start,&endptr,10);
- i=(int)l;
+ i=(long int)l;
  if (endptr!=p || endptr==start || i!=l) {
 	 p=p0;
 	 return false;
@@ -922,7 +922,7 @@ bool parseInt(char* &p, int& i) { //pointer p is advanced after the number
  return true;
 }
 
-bool strToInt(char* p, int& i) {
+bool strToInt(char* p, long int& i) {
 	 while (*p==' ' || *p=='\t') p++;
 	 char* start=p;
 	 if (*p=='-') p++;
@@ -934,13 +934,13 @@ bool strToInt(char* p, int& i) {
 		 return false;
 	 char* endptr=NULL;
 	 long l=strtol(start,&endptr,10);
-	 i=(int)l;
+	 i=(long int)l;
 	 if (endptr!=p || endptr==start || i!=l)
 		 return false;
 	 return true;
 }
 
-bool strToUInt(char* p, uint& i) {
+bool strToUInt(char* p, uint64& i) {
 	while (*p==' ' || *p=='\t') p++;
 	char* start=p;
 	if (*p=='-') return false;
@@ -950,14 +950,14 @@ bool strToUInt(char* p, uint& i) {
 	if (start==p) return false;
 	char* endptr=NULL;
 	unsigned long l=strtoul(start,&endptr,10);
-	i=(uint) l;
+	i=(uint64) l;
 	if (endptr!=p || endptr==start || i!=l)
 		return false;
 	return true;
 }
 
 
-bool parseUInt(char* &p, uint& i) { //pointer p is advanced after the number
+bool parseUInt(char* &p, uint64& i) { //pointer p is advanced after the number
  while (*p==' ' || *p=='\t') p++;
  char* p0=p;
  char* start=p;
@@ -971,7 +971,7 @@ bool parseUInt(char* &p, uint& i) { //pointer p is advanced after the number
  }
  char* endptr=NULL;
  unsigned long l=strtoul(start,&endptr,10);
- i=(uint) l;
+ i=(uint64) l;
  if (endptr!=p || endptr==start || i!=l) {
 	 p=p0;
 	 return false;
@@ -979,7 +979,7 @@ bool parseUInt(char* &p, uint& i) { //pointer p is advanced after the number
  return true;
 }
 
-bool parseHex(char* &p, uint& i) {
+bool parseHex(char* &p, uint64& i) {
  //skip initial spaces/prefix
  while (*p==' ' || *p=='\t' || *p=='0' || *p=='x') p++;
  char* start=p;
@@ -992,7 +992,7 @@ bool parseHex(char* &p, uint& i) {
  *p='\0';
  char* endptr=p;
  unsigned long l=strtoul(start,&endptr,16);
- i=(uint) l;
+ i=(uint64) l;
  *p=saved;
  if (endptr!=p || i!=l) return false;
  return true;
@@ -1000,7 +1000,7 @@ bool parseHex(char* &p, uint& i) {
 
 //write a formatted fasta record, fasta formatted
 void writeFasta(FILE *fw, const char* seqid, const char* descr,
-        const char* seq, int linelen, int seqlen) {
+        const char* seq, long int linelen, long int seqlen) {
   fflush(fw);
   // write header line only if given!
   if (seqid!=NULL) {
@@ -1018,9 +1018,9 @@ void writeFasta(FILE *fw, const char* seqid, const char* descr,
      fflush(fw);
      return;
      }
-  int ilen=0;
+  long int ilen=0;
   if (seqlen>0) { //seq length given, so we know when to stop
-    for (int i=0; i < seqlen; i++, ilen++) {
+    for (long int i=0; i < seqlen; i++, ilen++) {
             if (ilen == linelen) {
                  fputc('\n', fw);
                  ilen = 0;
@@ -1030,7 +1030,7 @@ void writeFasta(FILE *fw, const char* seqid, const char* descr,
     fputc('\n', fw);
     }
   else { //seq length not given, stop when 0 encountered
-    for (int i=0; seq[i]!=0; i++, ilen++) {
+    for (long int i=0; seq[i]!=0; i++, ilen++) {
             if (ilen == linelen) {
                  fputc('\n', fw);
                  ilen = 0;
@@ -1046,9 +1046,9 @@ void writeFasta(FILE *fw, const char* seqid, const char* descr,
 
 char* commaprintnum(uint64 n) {
   char retbuf[48];
-  int comma = ',';
+  long int comma = ',';
   char *p = &retbuf[sizeof(retbuf)-1];
-  int i = 0;
+  long int i = 0;
   *p = '\0';
   do {
     if(i%3 == 0 && i != 0)

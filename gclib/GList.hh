@@ -21,7 +21,7 @@ Sortable collections of objects and object pointers
 template <class OBJ> class GArray:public GVec<OBJ> {
   protected:
     bool fUnique;
-    static int DefaultCompareProc(const pointer item1, const pointer item2) {
+    static long int DefaultCompareProc(const pointer item1, const pointer item2) {
       //operator< MUST be defined for OBJ class!
       if (*((OBJ*)item2) < *((OBJ*)item1)) return 1;
         else if (*((OBJ*)item1) < *((OBJ*)item2)) return -1;
@@ -31,7 +31,7 @@ template <class OBJ> class GArray:public GVec<OBJ> {
   public:
     GArray(GCompareProc* cmpFunc=nullptr);
     GArray(bool sorted, bool unique=false);
-    GArray(int init_capacity, bool sorted, bool unique=false);
+    GArray(long int init_capacity, bool sorted, bool unique=false);
     GArray(const GArray<OBJ>& array); //copy constructor
     GArray<OBJ>& operator=(const GArray<OBJ>& array);
     //~GArray();
@@ -47,33 +47,33 @@ template <class OBJ> class GArray:public GVec<OBJ> {
       else fCompareProc=nullptr;
       }
     //sort the array if cmpFunc not nullptr or changes
-    int Add(OBJ* item); // specific implementation if sorted
-    int Add(OBJ& item) { return Add(&item); } //both will CREATE a new OBJ and COPY to it
+    long int Add(OBJ* item); // specific implementation if sorted
+    long int Add(OBJ& item) { return Add(&item); } //both will CREATE a new OBJ and COPY to it
                        // using OBJ new operator=
-    int AddIfNew(OBJ& item, int* fidx=nullptr); //requires == operator
+    long int AddIfNew(OBJ& item, long int* fidx=nullptr); //requires == operator
         //if equal item not found, item is added and return the index of it
         //otherwise returns -1 and fidx is set to the equal item location
-    int cAdd(OBJ item) { return Add(&item); }
-    int cPush(OBJ item) { return Add(&item); }
-    int Push(OBJ& item) { return Add(&item); }
+    long int cAdd(OBJ item) { return Add(&item); }
+    long int cPush(OBJ item) { return Add(&item); }
+    long int Push(OBJ& item) { return Add(&item); }
 
     void Add(GArray<OBJ>& list); //add copies of all items from another list
     //this will reject identical items in sorted lists only!
     void setUnique(bool beUnique) { fUnique = beUnique; };
     void Sort(); //explicit sort may be requested
     bool Sorted() { return fCompareProc!=nullptr; }
-    void Replace(int idx, OBJ& item); //Put, use operator= to copy
-    int  Unique() { return fUnique; }
-    int IndexOf(OBJ& item);
+    void Replace(long int idx, OBJ& item); //Put, use operator= to copy
+    long int  Unique() { return fUnique; }
+    long int IndexOf(OBJ& item);
          //this needs the == operator to have been defined for OBJ
-    bool Found(OBJ& item, int& idx); // for sorted arrays only;
+    bool Found(OBJ& item, long int& idx); // for sorted arrays only;
          //search by content; if found, returns true and idx will be the index
          //of the first item found matching for which fCompareProc returns 0
     bool Exists(OBJ& item); //same as above without existing index info
     //unsorted only, place item at position idx:
-    void Move(int curidx, int newidx);
-    void Insert(int idx, OBJ* item);
-    void Insert(int idx, OBJ item) { Insert(idx,&item); }
+    void Move(long int curidx, long int newidx);
+    void Insert(long int idx, OBJ* item);
+    void Insert(long int idx, OBJ item) { Insert(idx,&item); }
 };
 
 //GList is a sortable collection of pointers to objects; requires operator< to be defined, or a custom compare function
@@ -82,21 +82,21 @@ template <class OBJ> class GList:public GPVec<OBJ> {
     bool fUnique;
     GCompareProc* fCompareProc; //a pointer to a Compare function
 
-    static int DefaultCompareProc(const pointer item1, const pointer item2) {
+    static long int DefaultCompareProc(const pointer item1, const pointer item2) {
       //operator< MUST be defined for OBJ class!
       if (*((OBJ*)item2) < *((OBJ*)item1)) return 1;
         else if (*((OBJ*)item1) < *((OBJ*)item2)) return -1;
                                              else return  0;
       }
   public:
-    void sortInsert(int idx, OBJ* item); //special insert in sorted lists
+    void sortInsert(long int idx, OBJ* item); //special insert in sorted lists
          //WARNING: the caller must know the insert index such that the sort order is preserved!
     GList(GCompareProc* compareProc=nullptr); //free by default
     GList(GCompareProc* compareProc, //unsorted by default
         GFreeProc *freeProc,
         bool beUnique=false);
     GList(bool sorted, bool free_elements=true, bool beUnique=false);
-    GList(int init_capacity, bool sorted, bool free_elements=true, bool beUnique=false);
+    GList(long int init_capacity, bool sorted, bool free_elements=true, bool beUnique=false);
     GList(const GList<OBJ>& list); //copy constructor
     GList(GList<OBJ>&& list); //move constructor
     GList(GList<OBJ>* list); //kind of a copy constructor
@@ -116,40 +116,40 @@ template <class OBJ> class GList:public GPVec<OBJ> {
           }
       else fCompareProc=nullptr;
       }
-    int Add(OBJ* item); //-- specific implementation if sorted - may become an Insert()
+    long int Add(OBJ* item); //-- specific implementation if sorted - may become an Insert()
     void Add(GList<OBJ>& list); //add all pointers from another list
 
-    OBJ* AddIfNew(OBJ* item, bool deleteIfFound=true, int* fidx=nullptr);
+    OBJ* AddIfNew(OBJ* item, bool deleteIfFound=true, long int* fidx=nullptr);
     // default: delete item if Found() (and pointers are not equal)!
     //returns the equal (==) object if it's in the list already
     //or the item itself if it is unique and actually added
 
-    int AddedIfNew(OBJ* item);
+    long int AddedIfNew(OBJ* item);
     // if Found(item) (and pointers are not equal) delete item and returns -1
     // if added, returns the new item index
 
 
-    int Unique() { return fUnique; }
+    long int Unique() { return fUnique; }
     //this will reject identical items in sorted lists only!
     void setUnique(bool beUnique) { fUnique = beUnique; };
 
     GCompareProc* GetCompareProc() {return fCompareProc;}
-    int IndexOf(OBJ* item); //this has a specific implementation for sorted lists
+    long int IndexOf(OBJ* item); //this has a specific implementation for sorted lists
                //if list is sorted, item data is located by binary search
                //based on the Compare function
                //if not, a linear search is performed, but
                //this needs the == operator to have been defined for OBJ
 
-    void Put(int idx, OBJ* item, bool re_sort=false);
-    bool Found(OBJ* item, int & idx); // sorted only;
+    void Put(long int idx, OBJ* item, bool re_sort=false);
+    bool Found(OBJ* item, long int & idx); // sorted only;
                //search by content; if found, returns true and idx will be the index
                //of the first item found matching for which GTCompareProc returns 0
     bool Exists(OBJ* item); //same as above without existing index info
     bool Exists(OBJ& item); //same as above without existing index info
     void Sort(); //explicit sort may be requested using this function
-    int Remove(OBJ* item); //search for pointer, using binary search if sorted
-    void Insert(int idx, OBJ* item); //unsorted only, place item at position idx
-    void Move(int curidx, int newidx);
+    long int Remove(OBJ* item); //search for pointer, using binary search if sorted
+    void Insert(long int idx, OBJ* item); //unsorted only, place item at position idx
+    void Move(long int curidx, long int newidx);
 }; //GList
 
 
@@ -167,7 +167,7 @@ template <class OBJ> GArray<OBJ>::GArray(const GArray<OBJ>& array):GVec<OBJ>(0) 
  fUnique=array.fUnique;
  fCompareProc=array.fCompareProc;
  // uses OBJ operator=
- for (int i=0;i<this->fCount;i++) this->fArray[i]=array[i];
+ for (long int i=0;i<this->fCount;i++) this->fArray[i]=array[i];
  }
 
 template <class OBJ> GArray<OBJ>& GArray<OBJ>::operator=(const GArray<OBJ>& array) {
@@ -183,7 +183,7 @@ template <class OBJ> GArray<OBJ>& GArray<OBJ>::operator=(const GArray<OBJ>& arra
  this->fCompareProc=array.fCompareProc;
  this->fCount=array.fCount;
  // uses OBJ operator=
- for (int i=0;i<this->fCount;i++) {
+ for (long int i=0;i<this->fCount;i++) {
    this->fArray[i]=array[i];
    }
  return *this;
@@ -199,7 +199,7 @@ template <class OBJ> GArray<OBJ>::GArray(bool sorted, bool unique):GVec<OBJ>(0) 
   fCompareProc = sorted ? DefaultCompareProc : nullptr;
 }
 
-template <class OBJ> GArray<OBJ>::GArray(int init_capacity,
+template <class OBJ> GArray<OBJ>::GArray(long int init_capacity,
                         bool sorted, bool unique):GVec<OBJ>(init_capacity) {
   fUnique=unique;
   fCompareProc=sorted ? DefaultCompareProc : nullptr;
@@ -212,22 +212,22 @@ template <class OBJ> void GArray<OBJ>::setSorted(GCompareProc* cmpFunc) {
        Sort(); //new compare method
 }
 
-template <class OBJ> int GArray<OBJ>::IndexOf(OBJ& item) {
- int result=0;
+template <class OBJ> long int GArray<OBJ>::IndexOf(OBJ& item) {
+ long int result=0;
  if (Found(item, result)) return result;
                      else return -1;
  }
 
 template <class OBJ> bool GArray<OBJ>::Exists(OBJ& item) {
- int result=0;
+ long int result=0;
  if (Found(item, result)) return true;
                      else return false;
  }
 
 
-template <class OBJ> int GArray<OBJ>::Add(OBJ* item) {
+template <class OBJ> long int GArray<OBJ>::Add(OBJ* item) {
  if (item==nullptr) return -1;
- int result;
+ long int result;
  if (SORTED) {
    if (Found(*item, result))
       if (fUnique) return -1; //cannot add a duplicate!
@@ -248,12 +248,12 @@ template <class OBJ> int GArray<OBJ>::Add(OBJ* item) {
 template <class OBJ> void GArray<OBJ>::Add(GArray<OBJ>& list) {
   if (list.Count()==0) return;
   if (SORTED) {
-    for (int i=0;i<list.fCount;i++) Add(&list[i]);
+    for (long int i=0;i<list.fCount;i++) Add(&list[i]);
     }
   else { //simply copy
     this->setCapacity(this->fCapacity+list.fCount);
-    int s=this->fCount;
-    for (int i=0;i<list.fCount;i++)
+    long int s=this->fCount;
+    for (long int i=0;i<list.fCount;i++)
            this->fArray[s+i]=list.fArray[i];
     this->fCount+=list.fCount;
     }
@@ -261,9 +261,9 @@ template <class OBJ> void GArray<OBJ>::Add(GArray<OBJ>& list) {
 
 //returns -1 if existing equal object exists, sets fidx to that equal item index
 //or returns the index where the item was added/inserted
-template <class OBJ> int GArray<OBJ>::AddIfNew(OBJ& item,
-                                     int* fidx) {
- int rpos;
+template <class OBJ> long int GArray<OBJ>::AddIfNew(OBJ& item,
+                                     long int* fidx) {
+ long int rpos;
  if (Found(item, rpos)) {
     if (fidx) *fidx=rpos; //the position where the item should be inserted:
     return -1; //found and not added
@@ -282,12 +282,12 @@ template <class OBJ> int GArray<OBJ>::AddIfNew(OBJ& item,
  return rpos;
 }
 
-template <class OBJ> bool GArray<OBJ>::Found(OBJ& item, int& idx) {
+template <class OBJ> bool GArray<OBJ>::Found(OBJ& item, long int& idx) {
  //search the list by using fCompareProc (if defined)
  //or == operator for a non-sortable list
  //for sorted lists, even when the result is false, the idx is
  //set to the closest matching object!
- int i;
+ long int i;
  idx=-1;
  if (this->fCount==0) { idx=0; return false;}
  if (SORTED) { //binary search based on fCompareProc
@@ -301,9 +301,9 @@ template <class OBJ> bool GArray<OBJ>::Found(OBJ& item, int& idx) {
                        return false;
                        }
 
-   int l=0;
-   int h = this->fCount - 1;
-   int c;
+   long int l=0;
+   long int h = this->fCount - 1;
+   long int c;
    while (l <= h) {
        i = (l + h) >> 1;
        c = (*fCompareProc)(&(this->fArray[i]), &item);
@@ -333,14 +333,14 @@ template <class OBJ> bool GArray<OBJ>::Found(OBJ& item, int& idx) {
    }
 }
 
-template <class OBJ> void GArray<OBJ>::Insert(int idx, OBJ* item) {
+template <class OBJ> void GArray<OBJ>::Insert(long int idx, OBJ* item) {
  //idx can be [0..fCount] so an item can be actually added
  BE_UNSORTED; //forbid this operation on sorted data
  GVec<OBJ>::Insert(idx, item);
 }
 
 
-template <class OBJ> void GArray<OBJ>::Move(int curidx, int newidx) {
+template <class OBJ> void GArray<OBJ>::Move(long int curidx, long int newidx) {
  BE_UNSORTED; //cannot do this in a sorted list!
  if (curidx!=newidx || newidx>=this->fCount)
      GError(GVEC_INDEX_ERR, newidx);
@@ -350,7 +350,7 @@ template <class OBJ> void GArray<OBJ>::Move(int curidx, int newidx) {
  this->fArray[newidx]=tmp;
 }
 
-template <class OBJ> void GArray<OBJ>::Replace(int idx, OBJ& item) {
+template <class OBJ> void GArray<OBJ>::Replace(long int idx, OBJ& item) {
  //TEST_INDEX(idx);
  if (idx<0 || idx>=this->fCount) GError(GVEC_INDEX_ERR, __FILE__,__LINE__, idx);
  this->fArray[idx]=item;
@@ -386,7 +386,7 @@ template <class OBJ> GList<OBJ>::GList(GList<OBJ>* plist):GPVec<OBJ>(*plist) {
 
 template <class OBJ> void GList<OBJ>::Add(GList<OBJ>& list) {
   if (list.Count()==0) return;
-  for (int i=0;i<list.Count();i++) Add(list[i]);
+  for (long int i=0;i<list.Count();i++) Add(list[i]);
 }
 
 template <class OBJ> GList<OBJ>::GList(GCompareProc* compareProc,
@@ -431,7 +431,7 @@ template <class OBJ> GList<OBJ>::GList(bool sorted,
 }
 
 
-template <class OBJ> GList<OBJ>::GList(int init_capacity, bool sorted,
+template <class OBJ> GList<OBJ>::GList(long int init_capacity, bool sorted,
     bool free_elements, bool beUnique):GPVec<OBJ>(init_capacity, free_elements) {
   if (sorted) {
       fCompareProc=&DefaultCompareProc;
@@ -450,7 +450,7 @@ template <class OBJ> GList<OBJ>& GList<OBJ>::operator=(GList& list) {
      this->fFreeProc=list.fFreeProc;
      //Attention: the object pointers are copied directly,
      //but the actual objects are NOT duplicated
-     for (int i=0;i<list.Count();i++) Add(list[i]);
+     for (long int i=0;i<list.Count();i++) Add(list[i]);
      }
  return *this;
 }
@@ -474,26 +474,26 @@ template <class OBJ> void GList<OBJ>::setSorted(GCompareProc* compareProc) {
        Sort(); //new compare method
 }
 
-template <class OBJ> int GList<OBJ>::IndexOf(OBJ* item) {
- int result=0;
+template <class OBJ> long int GList<OBJ>::IndexOf(OBJ* item) {
+ long int result=0;
  if (Found(item, result)) return result;
                      else return -1;
  }
 
 template <class OBJ> bool GList<OBJ>::Exists(OBJ& item) {
- int result=0;
+ long int result=0;
  if (Found(&item, result)) return true;
                       else return false;
  }
 
 template <class OBJ> bool GList<OBJ>::Exists(OBJ* item) {
- int result=0;
+ long int result=0;
  if (Found(item, result)) return true;
                       else return false;
  }
 
-template <class OBJ> int GList<OBJ>::Add(OBJ* item) {
- int result;
+template <class OBJ> long int GList<OBJ>::Add(OBJ* item) {
+ long int result;
  if (item==nullptr) return -1;
  if (SORTED) {
    if (Found(item, result))
@@ -515,8 +515,8 @@ template <class OBJ> int GList<OBJ>::Add(OBJ* item) {
 //returns the existing equal (==) object if it's in the list already
 //or returns the item itself if it's unique (and adds it)
 template <class OBJ> OBJ* GList<OBJ>::AddIfNew(OBJ* item,
-                                     bool deleteIfFound, int* fidx) {
- int r;
+                                     bool deleteIfFound, long int* fidx) {
+ long int r;
  if (Found(item, r)) {
     if (deleteIfFound && (pointer)item != (pointer)(this->fList[r])) {
        this->deallocate_item(item);
@@ -540,8 +540,8 @@ template <class OBJ> OBJ* GList<OBJ>::AddIfNew(OBJ* item,
 
 //if item is found already in the list DELETE it and return -1
 //otherwise the item is added and its index is returned
-template <class OBJ> int GList<OBJ>::AddedIfNew(OBJ* item) {
- int r;
+template <class OBJ> long int GList<OBJ>::AddedIfNew(OBJ* item) {
+ long int r;
  if (Found(item, r)) {
     if ((pointer)item != (pointer)(this->fList[r])) {
         this->deallocate_item(item);
@@ -563,12 +563,12 @@ template <class OBJ> int GList<OBJ>::AddedIfNew(OBJ* item) {
 }
 
 
-template <class OBJ> bool GList<OBJ>::Found(OBJ* item, int& idx) {
+template <class OBJ> bool GList<OBJ>::Found(OBJ* item, long int& idx) {
  //search the list by using fCompareProc (if defined)
  //or == operator for a non-sortable list
  //for sorted lists, even when the result is false, the idx is
  //set to the insert index!
- int i;
+ long int i;
  idx=-1;
  if (this->fCount==0) { idx=0;return false;}
  if (SORTED) { //binary search based on fCompareProc
@@ -583,7 +583,7 @@ template <class OBJ> bool GList<OBJ>::Found(OBJ* item, int& idx) {
                        return false;
                        }
 
-   int l, h, c;
+   long int l, h, c;
    l = 0;
    h = this->fCount - 1;
    while (l <= h) {
@@ -616,7 +616,7 @@ template <class OBJ> bool GList<OBJ>::Found(OBJ* item, int& idx) {
    }
 }
 
-template <class OBJ> void GList<OBJ>::sortInsert(int idx, OBJ* item) {
+template <class OBJ> void GList<OBJ>::sortInsert(long int idx, OBJ* item) {
  //idx must be the new position this new item must have
  //so the allowed range is [0..fCount]
  //the current fList[idx] and all the above will be shifted +1
@@ -633,18 +633,18 @@ template <class OBJ> void GList<OBJ>::sortInsert(int idx, OBJ* item) {
  this->fCount++;
 }
 
-template <class OBJ> void GList<OBJ>::Insert(int idx, OBJ* item) {
+template <class OBJ> void GList<OBJ>::Insert(long int idx, OBJ* item) {
  //idx can be [0..fCount] so an item can be actually added
  BE_UNSORTED; //cannot do that with a sorted list!
  GPVec<OBJ>::Insert(idx,item);
 }
 
-template <class OBJ> void GList<OBJ>::Move(int curidx, int newidx) {
+template <class OBJ> void GList<OBJ>::Move(long int curidx, long int newidx) {
  BE_UNSORTED; //cannot do this in a sorted list!
  GPVec<OBJ>::Move(curidx,newidx);
 }
 
-template <class OBJ> void GList<OBJ>::Put(int idx, OBJ* item, bool re_sort) {
+template <class OBJ> void GList<OBJ>::Put(long int idx, OBJ* item, bool re_sort) {
  //WARNING: this will never free the replaced item!
  // this may BREAK the sort order unless the "re_sort" parameter is given
  if (idx<0 || idx>this->fCount) GError(GVEC_INDEX_ERR, idx);
@@ -652,9 +652,9 @@ template <class OBJ> void GList<OBJ>::Put(int idx, OBJ* item, bool re_sort) {
  if (SORTED && item!=nullptr && re_sort) Sort(); //re-sort
 }
 
-template <class OBJ> int GList<OBJ>::Remove(OBJ* item) {
+template <class OBJ> long int GList<OBJ>::Remove(OBJ* item) {
 //removes an item if it's in our list
- int result=IndexOf(item);
+ long int result=IndexOf(item);
  if (result>=0) GPVec<OBJ>::Delete(result);
  return result;
 }

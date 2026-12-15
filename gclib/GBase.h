@@ -80,13 +80,13 @@ typedef uint16_t uint16;
 
 typedef unsigned char uchar;
 typedef uint8_t byte;
-typedef unsigned int uint;
+typedef unsigned long int uint64;
 
 typedef void* pointer;
 
 
 #ifndef MAXUINT
-#define MAXUINT ((unsigned int)-1)
+#define MAXUINT ((unsigned long int)-1)
 #endif
 
 #ifndef MAXINT
@@ -94,7 +94,7 @@ typedef void* pointer;
 #endif
 
 #ifndef MAX_UINT
-#define MAX_UINT ((unsigned int)-1)
+#define MAX_UINT ((unsigned long int)-1)
 #endif
 
 #ifndef MAX_INT
@@ -161,14 +161,14 @@ GEXIT(#condition);}
 // Clamp value x to range [lo..hi]
 #define GCLAMP(lo,x,hi) ((x)<(lo)?(lo):((x)>(hi)?(hi):(x)))
 
-typedef int GCompareProc(const pointer item1, const pointer item2);
+typedef long int GCompareProc(const pointer item1, const pointer item2);
 typedef long GFStoreProc(const pointer item1, FILE* fstorage); //for serialization
 typedef pointer GFLoadProc(FILE* fstorage); //for deserialization
 
 void GError(const char* format,...); // Error routine (aborts program)
 void GMessage(const char* format,...);// Log message to stderr
 // Assert failed routine:- usually not called directly but through GASSERT
-void GAssert(const char* expression, const char* filename, unsigned int lineno);
+void GAssert(const char* expression, const char* filename, unsigned long int lineno);
 
 typedef void GFreeProc(pointer item); //usually just delete,
       //but may also support structures with embedded dynamic members
@@ -190,14 +190,14 @@ inline char* strMax(char *arg1, char *arg2) {
     return (strcmp(arg2, arg1) < 0)? arg1 : arg2;
 }
 
-inline int iround(double x) {
-   return (int)floor(x + 0.5);
+inline long int iround(double x) {
+   return (long int)floor(x + 0.5);
 }
 
 char* Grealpath(const char *path, char *resolved_path);
 
-int Gmkdir(const char *path, bool recursive=true, int perms = (S_IRWXU | S_IRGRP | S_IXGRP | S_IROTH | S_IXOTH));
-int Grmdir(const char *path);
+long int Gmkdir(const char *path, bool recursive=true, long int perms = (S_IRWXU | S_IRGRP | S_IXGRP | S_IROTH | S_IXOTH));
+long int Grmdir(const char *path);
 
 void Gmktempdir(char* templ);
 
@@ -205,15 +205,15 @@ bool haveStdInput(); //if stdin is from a pipe or redirection
 
 /****************************************************************************/
 
-inline int Gintcmp(int a, int b) {
+inline long int Gintcmp(long int a, long int b) {
  //return (a>b)? 1 : ((a==b)?0:-1);
   return a-b;
 }
 
-int Gstrcmp(const char* a, const char* b, int n=-1);
+long int Gstrcmp(const char* a, const char* b, long int n=-1);
 //same as strcmp but doesn't crash on NULL pointers
 
-int Gstricmp(const char* a, const char* b, int n=-1);
+long int Gstricmp(const char* a, const char* b, long int n=-1);
 bool GstrEq(const char* a, const char* b);
 bool GstriEq(const char* a, const char* b);
 
@@ -297,7 +297,7 @@ template<class T> T* GDupAlloc(T& data) {
 }
 
 // ****************** basic string manipulation *************************
-char *Gstrdup(const char* str, int xtracap=0); //string duplication with extra capacity added
+char *Gstrdup(const char* str, long int xtracap=0); //string duplication with extra capacity added
 //duplicate a string by allocating a copy for it (+xtracap heap room) and returning the new pointer
 //caller is responsible for deallocating the returned pointer!
 
@@ -320,8 +320,8 @@ char* strupper(char * str);
 
 //strstr but for memory zones: scans a memory region
 //for a substring:
-void* Gmemscan(void *mem, unsigned int len,
-                  void *part, unsigned int partlen);
+void* Gmemscan(void *mem, unsigned long int len,
+                  void *part, unsigned long int partlen);
 
 FILE* Gfopen(const char *path, char *mode=NULL);
 
@@ -338,7 +338,7 @@ char* strchrs(const char* s, const char* chrs);
 char* rstrfind(const char* str, const char *substr);
 // like rindex() but for strings;  right side version of strstr()
 
-char* reverseChars(char* str, int slen=0); //in place reversal of string
+char* reverseChars(char* str, long int slen=0); //in place reversal of string
 
 char* rstrstr(const char* rstart, const char *lend, const char* substr);
 /*the reversed, rightside equivalent of strstr: starts searching
@@ -368,23 +368,23 @@ bool trimSuffix(char* s, const char* suffix);
 bool trimiSuffix(char* s, const char* suffix);
 
 // ELF hash function for strings
-int strhash(const char* str);
+long int strhash(const char* str);
 
 //alternate hash functions:
-int fnv1a_hash(const char* cp);
-int djb_hash(const char* cp);
+long int fnv1a_hash(const char* cp);
+long int djb_hash(const char* cp);
 
 //---- generic base GSeg : genomic segment (interval) --
 // coordinates are considered 1-based (so 0 is invalid)
 struct GSeg {
-  uint start; //start<end always!
-  uint end;
-  GSeg(uint s=0,uint e=0) {
+  uint64 start; //start<end always!
+  uint64 end;
+  GSeg(uint64 s=0,uint64 e=0) {
     if (s>e) { start=e;end=s; }
         else { start=s;end=e; }
   }
   //check for overlap with other segment
-  uint len() { return end-start+1; }
+  uint64 len() { return end-start+1; }
   bool overlap(GSeg* d) {
      return (start<=d->end && end>=d->start);
   }
@@ -393,21 +393,21 @@ struct GSeg {
      return (start<=d.end && end>=d.start);
   }
 
-  bool overlap(GSeg& d, int fuzz) {
+  bool overlap(GSeg& d, long int fuzz) {
      return (start<=d.end+fuzz && end+fuzz>=d.start);
   }
 
-  bool overlap(uint x) {
+  bool overlap(uint64 x) {
 	return (start<=x && x<=end);
   }
 
-  bool overlap(uint s, uint e) {
+  bool overlap(uint64 s, uint64 e) {
      if (s>e) { Gswap(s,e); }
      return (start<=e && end>=s);
   }
 
   //return the length of overlap between two segments
-  int overlapLen(GSeg* r) {
+  long int overlapLen(GSeg* r) {
      if (start<r->start) {
         if (r->start>end) return 0;
         return (r->end>end) ? end-r->start+1 : r->end-r->start+1;
@@ -418,7 +418,7 @@ struct GSeg {
         }
      }
   // refstart = overlap start in ref coordinate space (1-based)
-  int overlapLen(uint rstart, uint rend, int* refstart=NULL) {
+  long int overlapLen(uint64 rstart, uint64 rend, long int* refstart=NULL) {
      if (rstart>rend) { Gswap(rstart,rend); }
      if (refstart) *refstart=0;
      if (start<rstart) {
@@ -448,17 +448,17 @@ struct GSeg {
   }
 
   //fuzzy coordinate matching:
-  bool coordMatch(GSeg* s, uint fuzz=0) { //caller must check for s!=NULL
+  bool coordMatch(GSeg* s, uint64 fuzz=0) { //caller must check for s!=NULL
     if (fuzz==0) return (start==s->start && end==s->end);
-    uint sd = (start>s->start) ? start-s->start : s->start-start;
-    uint ed = (end>s->end) ? end-s->end : s->end-end;
+    uint64 sd = (start>s->start) ? start-s->start : s->start-start;
+    uint64 ed = (end>s->end) ? end-s->end : s->end-end;
     return (sd<=fuzz && ed<=fuzz);
   }
-  void expand(int by) { //expand in both directions
+  void expand(long int by) { //expand in both directions
 	  start-=by;
 	  end+=by;
   }
-  void expandInclude(uint rstart, uint rend) { //expand to include given coordinates
+  void expandInclude(uint64 rstart, uint64 rend) { //expand to include given coordinates
 	 if (rstart>rend) { Gswap(rstart,rend); }
 	 if (rstart<start) start=rstart;
 	 if (rend>end) end=rend;
@@ -488,7 +488,7 @@ struct GRangeParser: GSeg {
 //which can only grow (reallocate) as needed
 
 //optimize index test
-#define GDynArray_INDEX_ERR "Error: use of index (%d) in GDynArray of size %d!\n"
+#define GDynArray_INDEX_ERR "Error: use of index (%ld) in GDynArray of size %ld!\n"
  #if defined(NDEBUG) || defined(NODEBUG) || defined(_NDEBUG) || defined(NO_DEBUG)
  #define GDynArray_TEST_INDEX(x)
 #else
@@ -506,11 +506,11 @@ template<class OBJ> class GDynArray {
  protected:
 	bool byptr; //in-place copy (pointer) takeover of existing OBJ[]
     OBJ *fArray;
-    uint fCount;
-    uint fCapacity; // size of allocated memory
-	const static uint dyn_array_defcap = 16; // initial capacity (in elements)
+    uint64 fCount;
+    uint64 fCapacity; // size of allocated memory
+	const static uint64 dyn_array_defcap = 16; // initial capacity (in elements)
  public:
-    GDynArray(int initcap=dyn_array_defcap):byptr(false), fArray(NULL), fCount(0),
+    GDynArray(long int initcap=dyn_array_defcap):byptr(false), fArray(NULL), fCount(0),
 	     fCapacity(initcap) { // constructor
     	  GMALLOC(fArray, fCapacity*sizeof(OBJ));
     }
@@ -520,7 +520,7 @@ template<class OBJ> class GDynArray {
         GMALLOC(fArray, sizeof(OBJ)*a.fCapacity);
         memcpy(fArray, a.fArray, sizeof(OBJ)* a.fCapacity);
     }
-    GDynArray(OBJ* ptr, uint pcap):byptr(true), fArray(ptr), fCount(0), fCapacity(pcap) {
+    GDynArray(OBJ* ptr, uint64 pcap):byptr(true), fArray(ptr), fCount(0), fCapacity(pcap) {
     	//this will never deallocate the passed pointer
     }
 
@@ -537,13 +537,13 @@ template<class OBJ> class GDynArray {
         return *this;
     }
 
-    OBJ& operator[] (uint idx) {// get array item
+    OBJ& operator[] (uint64 idx) {// get array item
     	GDynArray_TEST_INDEX(idx);
     	return fArray[idx];
     }
 
     void Grow() {
-    	int delta = (fCapacity>16) ? (fCapacity>>2) : 2;
+    	long int delta = (fCapacity>16) ? (fCapacity>>2) : 2;
     	if (GDynArray_MAXCOUNT-delta<=fCapacity)
     		delta=GDynArray_MAXCOUNT-fCapacity;
     	if (delta<=1) GError("Error at GDynArray::Grow(): max capacity reached!\n");
@@ -554,19 +554,19 @@ template<class OBJ> class GDynArray {
     	if ((++fCount) > fCapacity) Grow(); \
     	fArray[fCount-1] = item;
 
-    uint Add(OBJ* item) { // Add item to the end of array
+    uint64 Add(OBJ* item) { // Add item to the end of array
       //element given by pointer
       if (item==NULL) return GDynArray_NOIDX;
   	  GDynArray_ADD( (*item) );
   	  return (fCount-1);
     }
 
-    uint Add(OBJ item) { // Add OBJ copy to the end of array
+    uint64 Add(OBJ item) { // Add OBJ copy to the end of array
 	  GDynArray_ADD(item);
 	  return (fCount-1);
     }
 
-    uint Push(OBJ item) { //same as Add
+    uint64 Push(OBJ item) { //same as Add
     	GDynArray_ADD(item);
     	return (fCount-1);
     }
@@ -577,16 +577,16 @@ template<class OBJ> class GDynArray {
     	return fArray[fCount];
     }
 
-    uint Count() { return fCount; } // get size of array (elements)
-    uint Capacity() { return fCapacity; }
-    void growTo(uint newcap) {
+    uint64 Count() { return fCount; } // get size of array (elements)
+    uint64 Capacity() { return fCapacity; }
+    void growTo(uint64 newcap) {
     	if (newcap==0) { Clear(); return; }
     	if (newcap <= fCapacity) return; //never shrink! (use Pack() for shrinking)
     	GREALLOC(fArray, newcap*sizeof(OBJ));
     	fCapacity=newcap;
     }
 
-    void append(OBJ* arr, uint count) {
+    void append(OBJ* arr, uint64 count) {
     	//fast adding of a series of objects
     	growTo(fCount+count);
     	memcpy(fArray+fCount, arr, count*sizeof(OBJ));
@@ -600,7 +600,7 @@ template<class OBJ> class GDynArray {
     	fCount+=arr.fCount;
     }
 
-    void Trim(int tcount=1) {
+    void Trim(long int tcount=1) {
     	//simply cut (discard) the last tcount items
     	//new Count is now fCount-tcount
     	//does NOT shrink capacity accordingly!
@@ -609,14 +609,14 @@ template<class OBJ> class GDynArray {
 
     void Pack() { //shrink capacity to fCount+dyn_array_defcap
     	if (fCapacity-fCount<=dyn_array_defcap) return;
-    	int newcap=fCount+dyn_array_defcap;
+    	long int newcap=fCount+dyn_array_defcap;
     	GREALLOC(fArray, newcap*sizeof(OBJ));
     	fCapacity=newcap;
     }
 
     void zPack(OBJ z) { //shrink capacity to fCount+1 and adds a z terminator
     	if (fCapacity-fCount<=1) { fArray[fCount]=z; return; }
-    	int newcap=fCount+1;
+    	long int newcap=fCount+1;
     	GREALLOC(fArray, newcap*sizeof(OBJ));
     	fCapacity=newcap;
     	fArray[fCount]=z;
@@ -625,14 +625,14 @@ template<class OBJ> class GDynArray {
 
     inline void Shrink() { Pack(); }
 
-    void Delete(uint idx) {
+    void Delete(uint64 idx) {
 	  GDynArray_TEST_INDEX(idx);
 	  --fCount;
 	  if (idx<fCount)
 		  memmove(&fArray[idx], &fArray[idx+1], (fCount-idx)*sizeof(OBJ));
     }
 
-    inline void Remove(uint idx) { Delete(idx); }
+    inline void Remove(uint64 idx) { Delete(idx); }
 
     void Clear() { // clear array, shrinking its allocated memory
     	fCount = 0;
@@ -655,15 +655,15 @@ template<class OBJ> class GDynArray {
 };
 
 
-int strsplit(char* str, GDynArray<char*>& fields, const char* delim, int maxfields=MAX_INT);
+long int strsplit(char* str, GDynArray<char*>& fields, const char* delim, long int maxfields=MAX_INT);
 //splits a string by placing 0 where any of the delim chars are found, setting fields[] to the beginning
 //of each field (stopping after maxfields); returns number of fields parsed
 
-int strsplit(char* str, GDynArray<char*>& fields, const char delim, int maxfields=MAX_INT);
+long int strsplit(char* str, GDynArray<char*>& fields, const char delim, long int maxfields=MAX_INT);
 //splits a string by placing 0 where the delim char is found, setting fields[] to the beginning
 //of each field (stopping after maxfields); returns number of fields parsed
 
-int strsplit(char* str, GDynArray<char*>& fields, int maxfields=MAX_INT); //splits by tab or space
+long int strsplit(char* str, GDynArray<char*>& fields, long int maxfields=MAX_INT); //splits by tab or space
 //splits a string by placing 0 where tab or space is found, setting fields[] to the beginning
 //of each field (stopping after maxfields); returns number of fields parsed
 
@@ -671,25 +671,25 @@ int strsplit(char* str, GDynArray<char*>& fields, int maxfields=MAX_INT); //spli
 //GLineReader -- text line reading/buffering class
 class GLineReader {
    bool closeFile;
-   //int len;
-   //int allocated;
+   //long int len;
+   //long int allocated;
    GDynArray<char> buf;
-   int textlen; //length of actual text, without newline character(s)
+   long int textlen; //length of actual text, without newline character(s)
    bool isEOF;
    FILE* file;
    off_t filepos; //current position
    bool pushed; //pushed back
-   int lcount; //line counter (read lines)
+   long int lcount; //line counter (read lines)
  public:
    char* chars() { return buf(); }
    char* line() { return buf(); }
-   int readcount() { return lcount; } //number of lines read
+   long int readcount() { return lcount; } //number of lines read
    void setFile(FILE* stream) { file=stream; }
-   int blength() { return buf.Count(); } //binary/buffer length, including newline character(s)
-   int charcount() { return buf.Count(); } //line length, including newline character(s)
-   int tlength() { return textlen; } //text length excluding newline character(s)
-   int linelen() { return textlen; } //line length, excluding newline character(s)
-   //int size() { return buf.Count(); } //same as size();
+   long int blength() { return buf.Count(); } //binary/buffer length, including newline character(s)
+   long int charcount() { return buf.Count(); } //line length, including newline character(s)
+   long int tlength() { return textlen; } //text length excluding newline character(s)
+   long int linelen() { return textlen; } //line length, excluding newline character(s)
+   //long int size() { return buf.Count(); } //same as size();
    bool isEof() {return isEOF; }
    bool eof() { return isEOF; }
    off_t getfpos() { return filepos; }
@@ -725,10 +725,10 @@ class GLineReader {
   update the file position correctly !
   buf will be reallocated as necessary, to fit the whole line
   */
-char* fgetline(char* & buf, int& buflen, FILE* stream, off_t* f_pos=NULL, int* linelen=NULL);
+char* fgetline(char* & buf, long int& buflen, FILE* stream, off_t* f_pos=NULL, long int* linelen=NULL);
 
 
-//print int/values nicely formatted in 3-digit groups
+//print long int/values nicely formatted in 3-digit groups
 char* commaprintnum(uint64 n);
 
 /*********************** File management functions *********************/
@@ -743,7 +743,7 @@ const char* getFileName(const char* filepath);
 const char* getFileExt(const char* filepath);
 
 
-int fileExists(const char* fname);
+long int fileExists(const char* fname);
 //returns 0 if path doesn't exist
 //        1 if it's a directory
 //        2 if it's a regular file
@@ -753,7 +753,7 @@ int64 fileSize(const char* fpath);
 
 //write a formatted fasta record, fasta formatted
 void writeFasta(FILE *fw, const char* seqid, const char* descr,
-        const char* seq, int linelen=60, int seqlen=0);
+        const char* seq, long int linelen=60, long int seqlen=0);
 
 //parses the next number found in a string at the current position
 //until a non-digit (and not a '.', 'e','E','-','+') is encountered;
@@ -762,10 +762,10 @@ bool parseNumber(char* &p, double& v);
 bool parseDouble(char* &p, double& v); //just an alias for parseNumber
 bool parseFloat(char* &p, float& v);
 
-bool strToInt(char* p, int& i);
-bool strToUInt(char* p, uint& i);
-bool parseInt(char* &p, int& i); //advance pointer p after the number
-bool parseUInt(char* &p, uint& i); //advance pointer p after the number
-bool parseHex(char* &p,  uint& i);
+bool strToInt(char* p, long int& i);
+bool strToUInt(char* p, uint64& i);
+bool parseInt(char* &p, long int& i); //advance pointer p after the number
+bool parseUInt(char* &p, uint64& i); //advance pointer p after the number
+bool parseHex(char* &p,  uint64& i);
 
 #endif /* G_BASE_DEFINED */

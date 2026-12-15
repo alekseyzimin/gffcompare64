@@ -61,7 +61,7 @@ const char* USAGE =
 //"  -f <file>    for -J, report \"fusion\" query transcripts, i.e. transcripts\n"
 //"               that overlaps multiple non-overlapping reference genes \n"
 
-bool closerRef(GffObj* a, GffObj* b, int numexons, byte rank) {
+bool closerRef(GffObj* a, GffObj* b, long int numexons, byte rank) {
  //this is called when a query overlaps a and b with the same overlap length
  //to decide which of a or b is closer structurally to the query
  // returns true if a is closer, false if b is closer
@@ -69,8 +69,8 @@ bool closerRef(GffObj* a, GffObj* b, int numexons, byte rank) {
  if (rank<CLASSCODE_OVL_RANK) {
 	 //significant intron/exon overlap -- all the 'j' codes, but includes 'e'
 	 if (a->exons.Count()!=b->exons.Count()) {
-		 int ad=a->exons.Count()-numexons;
-		 int bd=b->exons.Count()-numexons;
+		 long int ad=a->exons.Count()-numexons;
+		 long int bd=b->exons.Count()-numexons;
 		 return (abs(ad)==abs(bd)) ? ad<bd : abs(ad) < abs(bd);
 	 }
  }
@@ -89,9 +89,9 @@ struct TRefOvl {
 	GffObj* ref;
     byte rank;
 	//char ovlcode;
-    //int ovlen;
+    //long int ovlen;
     TOvlData* od; //copy of overlap data
-    int numExons; //number of exons in the query mRNA
+    long int numExons; //number of exons in the query mRNA
 
     bool operator<(TRefOvl& b) { //lower = higher priority
 		if (rank==b.rank && b.ref!=NULL && ref!=NULL) {
@@ -111,7 +111,7 @@ struct TRefOvl {
 		return (rank==b.rank && ref==b.ref);
 	}
 
-	TRefOvl(GffObj* r, TOvlData& o, int exonCount=0): ref(r),
+	TRefOvl(GffObj* r, TOvlData& o, long int exonCount=0): ref(r),
 		rank(classcode_rank(o.ovlcode)), numExons(exonCount) {
 		od=new TOvlData(o);
 	}
@@ -129,7 +129,7 @@ struct QJData {
 	QJData(GffObj& tr):jmd( (tr.exons.Count()-1)<<1 ), inmd(tr.exons.Count()-1),
 			refovls(true,true,true), t(&tr), introns() {
 		GSeg in(0,0);
-		for (int i=1;i<tr.exons.Count();i++) {
+		for (long int i=1;i<tr.exons.Count();i++) {
 			in.start=tr.exons[i-1]->end+1;
 			in.end=tr.exons[i]->start-1;
 			introns.Add(&in);
@@ -137,9 +137,9 @@ struct QJData {
 	}
 	// return index of intron matching given intron coordinates if any
 	// assumes that introns are sorted, non-overlapping
-    int findIntron(uint istart, uint iend, int i0=0) {
-    	int r=-1;
-    	for (int i=i0;i<introns.Count();i++) {
+    long int findIntron(uint64 istart, uint64 iend, long int i0=0) {
+    	long int r=-1;
+    	for (long int i=i0;i<introns.Count();i++) {
     		if (introns[i].start>istart) break;
     		if (introns[i].start==istart && introns[i].end==iend)
     		   { r=i; break; }
@@ -156,14 +156,14 @@ struct QJData {
 		   jmd |= od.jbits;
            inmd |= od.inbits;
 		}
-		int idx=refovls.Add(new TRefOvl(ref, od, t->exons.Count()));
+		long int idx=refovls.Add(new TRefOvl(ref, od, t->exons.Count()));
 		#ifndef NDEBUG
 		  if (idx<0) {
 			  refovls.Found(new TRefOvl(ref, od, t->exons.Count()), idx);
 			  GMessage("Error: %s trying to add duplicate overlap of ref %s (previously found as %s)!\n",
 					  t->getID(), ref->getID(), refovls[idx]->ref->getID() );
 			  GMessage(" Existing ref overlaps:\n");
-			  for (int i=0;i<refovls.Count();i++) {
+			  for (long int i=0;i<refovls.Count();i++) {
 				  GMessage("%c\t%s\n", refovls[i]->od->ovlcode, refovls[i]->ref->getID());
 			  }
 			  GError("exiting..\n");
@@ -183,25 +183,25 @@ struct RefGene:public GSeg { //start/end: min-max observed for transcripts in th
   RefGene(const char* gid, GffObj& t):GSeg(t.start, t.end),
 		  gene_id(gid),mexons(true, true), transcripts(), ogenes() {
 	  transcripts.cAdd(&t);
-	  for (int i=0;i<t.exons.Count();i++)  {
+	  for (long int i=0;i<t.exons.Count();i++)  {
 			  mexons.Add(t.exons[i]);
 	  }
   }
 
-  int getLength() {
-	int r=0;
-	for (int i=0;i<mexons.Count();i++)
+  long int getLength() {
+	long int r=0;
+	for (long int i=0;i<mexons.Count();i++)
 		r+=mexons[i].len();
 	return r;
   }
 
   void addTranscript(GffObj& t) {
 	  transcripts.cAdd(&t);
-	  for (int i=0;i<t.exons.Count();i++) { //for each exon of the incoming transcript
-		  int ni=mexons.Add(t.exons[i]); //exon is added to mexons as ordered by start coord
+	  for (long int i=0;i<t.exons.Count();i++) { //for each exon of the incoming transcript
+		  long int ni=mexons.Add(t.exons[i]); //exon is added to mexons as ordered by start coord
 		  if (ni>=0) { //exon added, check overlaps with other mexons and merge as needed
-			  int delcount=0;
-			  int j=ni+1;
+			  long int delcount=0;
+			  long int j=ni+1;
 			  //could overlap the preceding mexon (mexons[ni-1])
 			  if (ni>0 && mexons[ni-1].end>=mexons[ni].start) {
 				  ni--; //merge into preceding exon, which now takes over
@@ -227,7 +227,7 @@ struct RefGene:public GSeg { //start/end: min-max observed for transcripts in th
 //                num genes,  list of novel junctions
 
 void geneAdd(GVec<char*>& gset, char* g) {
-	for (int i=0;i<gset.Count();i++) {
+	for (long int i=0;i<gset.Count();i++) {
 		if (strcmp(g, gset[i])==0) return;
 	}
 	gset.Add(g);
@@ -235,15 +235,15 @@ void geneAdd(GVec<char*>& gset, char* g) {
 }
 
 // for sorting GVec(<char*>):
-int cmpcstr(const pointer p1, const pointer p2) {
+long int cmpcstr(const pointer p1, const pointer p2) {
  return strcmp(*(char**)p1, *(char**)p2);
 }
 
 void printNJTab(FILE* f, QJData& d) {
 	fprintf(f, "%s\t%s:%c", d.t->getID(), d.t->getRefName(), d.t->strand);
-	for (int i=0;i<d.t->exons.Count();++i) {
+	for (long int i=0;i<d.t->exons.Count();++i) {
 		char ch=i ? ',' : ':';
-		fprintf(f, "%c%d-%d", ch, d.t->exons[i]->start, d.t->exons[i]->end);
+		fprintf(f, "%c%ld-%ld", ch, d.t->exons[i]->start, d.t->exons[i]->end);
 	}
 
 	fprintf(f, "\t");
@@ -253,10 +253,10 @@ void printNJTab(FILE* f, QJData& d) {
 		if (code==NULL) code=".";
 		fprintf(f,"%s\t.\t",code);
 		if (d.t->exons.Count()<=1) fprintf(f, ".");
-		else for (int i=1;i<d.t->exons.Count();i++) {
+		else for (long int i=1;i<d.t->exons.Count();i++) {
 			   //every junction is going to be novel:
 			   if (i>1) fprintf(f, ",");
-			   fprintf(f, "%d-%d:nn", d.t->exons[i-1]->end+1, d.t->exons[i]->start-1);
+			   fprintf(f, "%ld-%ld:nn", d.t->exons[i-1]->end+1, d.t->exons[i]->start-1);
 			 }
 		fprintf(f, "\n");
 		return;
@@ -264,7 +264,7 @@ void printNJTab(FILE* f, QJData& d) {
 	GVec<char*> genes; //gene IDs
 	// for self mapping, add own gene name
 	if (selfMap) geneAdd(genes, d.t->getGeneName());
-	for (int i=0;i<d.refovls.Count();++i) {
+	for (long int i=0;i<d.refovls.Count();++i) {
 		char* g=d.refovls[i]->ref->getGeneName();
 		if (g==NULL) g=d.refovls[i]->ref->getGeneID();
 		if (i) fprintf(f, ",");
@@ -275,7 +275,7 @@ void printNJTab(FILE* f, QJData& d) {
 			    geneAdd(genes, g); //only count actually overlapping
 		} else fprintf(f, ".");
 	}
-	//fprintf(f, "\t%d\t", genes.Count());
+	//fprintf(f, "\t%ld\t", genes.Count());
 	fprintf(f, "\t");
 	//print list of gene names if possible
 	if (genes.Count()==0) fprintf(f, ".");
@@ -283,7 +283,7 @@ void printNJTab(FILE* f, QJData& d) {
 		//alpha sort if multiple
 		if (genes.Count()>1)
 			genes.Sort(&cmpcstr);
-		for (int i=0;i<genes.Count();i++) {
+		for (long int i=0;i<genes.Count();i++) {
 			if (i) fprintf(f, ",");
 			fprintf(f, "%s", genes[i]);
 		}
@@ -293,7 +293,7 @@ void printNJTab(FILE* f, QJData& d) {
 	//ss is exon skip code = novel intron, even though both splice sites are known
 	char jj[3]={'.','.','\0'};
 	bool printed=false;
-	for (uint i=0;i<d.jmd.size();i+=2) {
+	for (uint64 i=0;i<d.jmd.size();i+=2) {
 		bool smatch=d.jmd[i];
 		bool ematch=d.jmd[i+1];
 		if (smatch && ematch) {
@@ -305,10 +305,10 @@ void printNJTab(FILE* f, QJData& d) {
 			jj[0]= (smatch) ? '.' : 'n';
 			jj[1]= (ematch) ? '.' : 'n';
 		}
-		int ei = i>>1; // index of exon on the left
+		long int ei = i>>1; // index of exon on the left
 		if (printed) fprintf(f, ",");
 		printed=true;
-		fprintf(f, "%d-%d:%s", d.t->exons[ei]->end+1, d.t->exons[ei+1]->start-1, jj);
+		fprintf(f, "%ld-%ld:%s", d.t->exons[ei]->end+1, d.t->exons[ei+1]->start-1, jj);
 	}
 	if (!printed) fprintf(f, ".");
 	fprintf(f, "\n");
@@ -328,47 +328,47 @@ void printOvlTab(FILE* fwtab, const char* tid, GffObj* r, TOvlData& od, const ch
     float rovlbias=0;
 	if (r->strand=='-') {
 		if (od.ovlen) {
-			int rs=r->covlen-od.ovlen-(od.ovlRefstart-1);
-			int rsmid=rs+od.ovlen/2;
-			int rmid=r->covlen/2;
+			long int rs=r->covlen-od.ovlen-(od.ovlRefstart-1);
+			long int rsmid=rs+od.ovlen/2;
+			long int rmid=r->covlen/2;
 			//overlap deviation from center (centered=0.5)
 			rovlbias=0.5+((float)(rsmid-rmid))/r->covlen;
 			fprintf(fwtab, "%.2f", rovlbias);
 		} else fprintf(fwtab,".");
-		int im=-1;
-		int nint=od.rint.size(); //number of introns
+		long int im=-1;
+		long int nint=od.rint.size(); //number of introns
 		if (nint)
 			im=od.rint.find_first(); //find first matching intron in ref
 		if (im>=0) {
-		   GVec<int> introns;
+		   GVec<long int> introns;
 		   introns.cAdd(nint-im);
 		   while( (im=od.rint.find_next(im))>0 )
 			   introns.cAdd(nint-im);
 		   im=introns.Pop();
-		   fprintf(fwtab,"\t%d:%d", nint, im );
-		   int ni=introns.Count()-1;
-		   for (int i=ni;i>=0;--i)
-			   fprintf(fwtab,",%d", introns[i]);
+		   fprintf(fwtab,"\t%ld:%ld", nint, im );
+		   long int ni=introns.Count()-1;
+		   for (long int i=ni;i>=0;--i)
+			   fprintf(fwtab,",%ld", introns[i]);
 		} else fprintf(fwtab, "\t.");
 	} else {
 		if (od.ovlen) {
-			int rsmid=od.ovlRefstart-1+od.ovlen/2;
-			int rmid=r->covlen/2;
+			long int rsmid=od.ovlRefstart-1+od.ovlen/2;
+			long int rmid=r->covlen/2;
 			//overlap deviation from center (centered=0.5)
 			rovlbias=0.5+((float)(rsmid-rmid))/r->covlen;
 			fprintf(fwtab, "%.2f", rovlbias);
 		} else fprintf(fwtab,".");
-		int im=-1;
-		int nint=od.rint.size();
+		long int im=-1;
+		long int nint=od.rint.size();
 		if (nint)
 			im=od.rint.find_first();
 		if (im>=0) {
-			   fprintf(fwtab,"\t%d:%d", nint, im+1 );
+			   fprintf(fwtab,"\t%ld:%ld", nint, im+1 );
 		   while( (im=od.rint.find_next(im))>0 )
-			   fprintf(fwtab,",%d", im+1);
+			   fprintf(fwtab,",%ld", im+1);
 		} else fprintf(fwtab, "\t.");
 	}
-	fprintf(fwtab, "\t%d\n", od.numJmatch);
+	fprintf(fwtab, "\t%ld\n", od.numJmatch);
 }
 
 void printTabBest(FILE* fwtab, QJData& d) {
@@ -378,7 +378,7 @@ void printTabBest(FILE* fwtab, QJData& d) {
   }
 }
 
-int nextQi=0;
+long int nextQi=0;
 GffObj* getNextQtx(GffReader* myQ, GPVec<GffObj> *refKeep) {
   GffObj* t=NULL;
   if (myQ) return myQ->readNext();
@@ -405,7 +405,7 @@ int main(int argc, char* argv[]) {
 	if (args.getOpt("best") || args.getOpt('B')) tbest=true;
 	if (args.getOpt('T')) outRefOvlTab=optT=true;
 	if (args.getOpt('J')) novelJTab=true;
-	if ((int)outRefOvlTab + (int)simpleOvl+(int)novelJTab > 1)
+	if ((long int)outRefOvlTab + (long int)simpleOvl+(long int)novelJTab > 1)
 		GError("%s\nError: options -T, -J and -S are mutually exclusive!\n", USAGE);
 	const char* tfo=args.getOpt('t');
 	if (tfo) { //secondary -t output
@@ -426,12 +426,12 @@ int main(int argc, char* argv[]) {
 	GHash<GSTree*> map_trees; //map a ref sequence name to its own interval trees (3 per ref seq)
 
 	const char* o_file = args.getOpt('o') ? args.getOpt('o') : "-";
-    int pospar=args.startNonOpt();
+    long int pospar=args.startNonOpt();
     if (selfMap) {
     	if (pospar>1) GError("%s\nError: only one transcript file expected with --self!\n");
     	if (pospar<1) GError("%s\nError: a transcript file is expected as input!\n");
     } else if (pospar!=2)
-		GError("%s\nError: %d arguments provided (expected 2)\n",USAGE, args.startNonOpt());
+		GError("%s\nError: %ld arguments provided (expected 2)\n",USAGE, args.startNonOpt());
 	const char* ref_file = args.nextNonOpt();
 	const char* q_file = args.nextNonOpt();
 
@@ -498,15 +498,15 @@ int main(int argc, char* argv[]) {
 			continue; //only work with properly defined transcripts
 		}
 		GSTree* cTree=map_trees[gseq];
-		//GVec<int> sidx;
+		//GVec<long int> sidx;
 		// always search all strands
 		QJData* tjd=NULL;
 		if (novelJTab || tbest) tjd=new QJData(*t);
-		for (int k=0;k<3;++k) {
+		for (long int k=0;k<3;++k) {
 			GVec<GSeg*> *enu = cTree->it[k].Enumerate(t->start, t->end);
 			if(enu->Count()==0) { delete enu; continue; } // no overlaps found
 			bool qprinted=false;
-			for (int i=0; i<enu->Count(); ++i) { //for each range overlap
+			for (long int i=0; i<enu->Count(); ++i) { //for each range overlap
 				GffObj* r=(GffObj*)enu->Get(i);
 				if (selfMap && strcmp(r->getID(), t->getID())==0)
 					continue; // skip self matches
@@ -538,7 +538,7 @@ int main(int argc, char* argv[]) {
 						if (Xstrand || od.ovlen==0) continue;
 						float rcov=(100.00*od.ovlen)/r->covlen;
 						if (!qprinted) {
-							fprintf(outFH, "%s\t%s:%d-%d|%c", t->getID(), gseq, t->start, t->end, t->strand);
+							fprintf(outFH, "%s\t%s:%ld-%ld|%c", t->getID(), gseq, t->start, t->end, t->strand);
 							qprinted=true;
 						}
 						//append each overlapping referenced to the same line
@@ -546,7 +546,7 @@ int main(int argc, char* argv[]) {
 				} // -S output
 				else if (!(optT || novelJTab)) { //no -T, -J or -S => default detailed pseudo-FASTA output
 						if (!qprinted) {
-							fprintf(outFH, ">%s %s:%d-%d %c ", t->getID(), t->getGSeqName(), t->start, t->end, t->strand);
+							fprintf(outFH, ">%s %s:%ld-%ld %c ", t->getID(), t->getGSeqName(), t->start, t->end, t->strand);
 							t->printExonList(outFH);
 							if (showCDS && t->hasCDS()) {
 							  fprintf(outFH, " CDS:");
@@ -556,7 +556,7 @@ int main(int argc, char* argv[]) {
 							qprinted=true;
 						}
 						fprintf(outFH, "%c\t", od.ovlcode);
-						fprintf(outFH, "%s\t%c\t%d\t%d\t%s\t", r->getGSeqName(), r->strand,
+						fprintf(outFH, "%s\t%c\t%ld\t%ld\t%s\t", r->getGSeqName(), r->strand,
 							r->start, r->end, r->getID());
 						r->printExonList(outFH);
 						if (showCDS && r->hasCDS()) {

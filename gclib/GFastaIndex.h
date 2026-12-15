@@ -14,11 +14,11 @@
 class GFastaRec {
  public:
   const char* seqname;
-  uint seqlen;
+  uint64 seqlen;
   off_t fpos;
-  int line_len; //effective line length (without EoL)
-  int line_blen; //length of line including EoL characters
-  GFastaRec(uint slen=0, off_t fp=0, int llen=0, int llenb=0) {
+  long int line_len; //effective line length (without EoL)
+  long int line_blen; //length of line including EoL characters
+  GFastaRec(uint64 slen=0, off_t fp=0, long int llen=0, long int llenb=0) {
     seqname=NULL; //only a pointer copy
     seqlen=slen;
     fpos=fp;
@@ -43,18 +43,18 @@ class GFastaIndex {
   bool haveFai;
  public:
   GHash<GFastaRec*> records;
-  void addRecord(const char* seqname, uint seqlen,
-                    off_t foffs, int llen, int llen_full);
+  void addRecord(const char* seqname, uint64 seqlen,
+                    off_t foffs, long int llen, long int llen_full);
 
   GFastaRec* getRecord(const char* seqname) {
     return records.Find(seqname);
     }
   bool hasIndex() { return haveFai; }
-  int loadIndex(const char* finame);
-  int buildIndex(); //build index in memory by parsing the whole fasta file
-  int storeIndex(const char* finame);
-  int storeIndex(FILE* fai);
-  int getCount() { return records.Count(); }
+  long int loadIndex(const char* finame);
+  long int buildIndex(); //build index in memory by parsing the whole fasta file
+  long int storeIndex(const char* finame);
+  long int storeIndex(FILE* fai);
+  long int getCount() { return records.Count(); }
   GFastaIndex(const char* fname, const char* finame=NULL):records() {
     if (fileExists(fname)!=2) GError("Error: fasta file %s not found!\n",fname);
     if (fileSize(fname)<=0) GError("Error: invalid fasta file %s !\n",fname);

@@ -11,24 +11,24 @@ class GIntervalTreeNode {
   friend class GIntervalTree;
 protected:
   GSeg* storedInterval;
-  int key;
-  int high;
-  int maxHigh;
-  int red; /* if red=0 then the node is black */
+  long int key;
+  long int high;
+  long int maxHigh;
+  long int red; /* if red=0 then the node is black */
   GIntervalTreeNode* left;
   GIntervalTreeNode* right;
   GIntervalTreeNode* parent;
 public:
   void Print(GIntervalTreeNode* nil,
 	     GIntervalTreeNode* root) const {
-	  printf(", k=%i, h=%i, mH=%i",key,high,maxHigh);
+	  printf(", k=%li, h=%li, mH=%li",key,high,maxHigh);
 	  printf("  l->key=");
-	  if( left == nil) printf("NULL"); else printf("%i",left->key);
+	  if( left == nil) printf("NULL"); else printf("%li",left->key);
 	  printf("  r->key=");
-	  if( right == nil) printf("NULL"); else printf("%i",right->key);
+	  if( right == nil) printf("NULL"); else printf("%li",right->key);
 	  printf("  p->key=");
-	  if( parent == root) printf("NULL"); else printf("%i",parent->key);
-	  printf("  red=%i\n",red);
+	  if( parent == root) printf("NULL"); else printf("%li",parent->key);
+	  printf("  red=%li\n",red);
   }
   GIntervalTreeNode():storedInterval(NULL), key(0), high(0),maxHigh(0),red(0),
 		  left(NULL), right(NULL), parent(NULL) {}
@@ -44,16 +44,16 @@ public:
   // right branch in searching for intervals but possibly come back
   // and check the left branch as well.
   GIntervalTreeNode * start_node;
-  unsigned int parentIndex;
-  int tryRightBranch;
+  unsigned long int parentIndex;
+  long int tryRightBranch;
 } ;
 
 class GIntervalTree {
 private:
-  unsigned int recursionNodeStackSize;
+  unsigned long int recursionNodeStackSize;
   G_ITRecursionNode * recursionNodeStack;
-  unsigned int currentParent;
-  unsigned int recursionNodeStackTop;
+  unsigned long int currentParent;
+  unsigned long int recursionNodeStackTop;
 protected:
   // A sentinel is used for root and for nil.  root->left should always
   // point to the node which is the root of the tree.  nil points to a
@@ -259,9 +259,9 @@ protected:
     }
   }
 
-  int CheckMaxHighFieldsHelper(GIntervalTreeNode * y,
-  				    const int currentHigh,
-  					int match) const {
+  long int CheckMaxHighFieldsHelper(GIntervalTreeNode * y,
+  				    const long int currentHigh,
+  					long int match) const {
   	if (y != nil) {
   		match = CheckMaxHighFieldsHelper(y->left,currentHigh,match) ?
   				1 : match;
@@ -511,10 +511,10 @@ protected:
   //  again at the first left child and find an overlap in the left subtree
   //  of the left child of root we must recursively check the right subtree
   //  of the left child of root as well as the right child of root.
-  GVec<GSeg*> * Enumerate(int low, int high) {
+  GVec<GSeg*> * Enumerate(long int low, long int high) {
 		GVec<GSeg*> * enumResultStack;
 		GIntervalTreeNode* x=root->left;
-		int stuffToDo = (x != nil);
+		long int stuffToDo = (x != nil);
 
 		// Possible speed up: add min field to prune right searches
 

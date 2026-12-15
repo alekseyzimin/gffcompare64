@@ -121,11 +121,11 @@ bool qDupDiscard=false;
           // (or fuzzy single-exon transcripts overlaps)
 //noMergeCloseExons=false; //prevent joining close exons?
 bool only_spliced_refs=false;
-int debugCounter=0;
+long int debugCounter=0;
 bool gffAnnotate=false;
 GStr consGTF;
-int outConsCount=0;
-int polyrun_range=2000; //polymerase run range 2KB
+long int outConsCount=0;
+long int polyrun_range=2000; //polymerase run range 2KB
 double scoreThreshold=0;
 char* cprefix=NULL;
 bool tprefix_req=false;
@@ -134,12 +134,12 @@ FILE *f_ref=NULL; //reference mRNA GFF, if provided
 FILE* f_in=NULL; //sequentially, each input GFF file
 FILE* f_out=NULL; //stdout if not provided
 GFastaHandler gfasta;
-int xlocnum=0;
-int tsscl_num=0; //for tss cluster IDs
-int protcl_num=0; //for "unique" protein IDs within TSS clusters
-uint exonEndRange=100; // -e value, only used for exon level Sn/Sp
-//int total_tcons=0;
-int total_xloci_alt=0;
+long int xlocnum=0;
+long int tsscl_num=0; //for tss cluster IDs
+long int protcl_num=0; //for "unique" protein IDs within TSS clusters
+uint64 exonEndRange=100; // -e value, only used for exon level Sn/Sp
+//long int total_tcons=0;
+long int total_xloci_alt=0;
 
 void openfwrite(FILE* &f, GArgs& args, char opt) {
   GStr s=args.getOpt(opt);
@@ -155,7 +155,7 @@ void openfwrite(FILE* &f, GArgs& args, char opt) {
 
 //-- structure to keep track of data from multiple qry input files for a single genomic seq
 class GSeqTrack {
-  int gseq_id;
+  long int gseq_id;
  public:
   const char* gseq_name;
   GList<GLocus>* rloci_f; //reference loci for this genomic sequence
@@ -165,9 +165,9 @@ class GSeqTrack {
   GList<GXLocus> xloci_u; // extended super-loci across all qry datasets
   GVec<GSeqData*> qdata; //fixed order array with GSeqData for each qry input
                  //element in array is NULL if a qry file has no transcripts on this genomic sequence
-  int get_gseqid() { return gseq_id; }
+  long int get_gseqid() { return gseq_id; }
 
-  GSeqTrack(int numqryfiles, int gid):xloci_f(true,true,false),
+  GSeqTrack(long int numqryfiles, long int gid):xloci_f(true,true,false),
         xloci_r(true,true,false), xloci_u(true,true,false), qdata() {
     gseq_id=gid;
     if (gseq_id>=0) {
@@ -175,7 +175,7 @@ class GSeqTrack {
       }
     rloci_f=NULL;
     rloci_r=NULL;
-    //for (int i=0;i<MAX_QFILES;i++) qdata[i]=NULL;
+    //for (long int i=0;i<MAX_QFILES;i++) qdata[i]=NULL;
     qdata.Resize(numqryfiles, NULL);
     }
 
@@ -187,7 +187,7 @@ class GSeqTrack {
      }
 };
 
-//char* getFastaFile(int gseq_id);
+//char* getFastaFile(long int gseq_id);
 
 // ref globals
 bool haveRefs=false;  //true if a reference annotation (-r) is provide
@@ -195,13 +195,13 @@ bool haveRefs=false;  //true if a reference annotation (-r) is provide
 GList<GSeqData> ref_data(true,true,true); //list of reference mRNAs and loci data for each genomic seq
               //each locus will keep track of any superloci which includes it, formed during the analysis
 
-void processLoci(GSeqData& seqdata, GSeqData* refdata=NULL, int qfidx=0);
+void processLoci(GSeqData& seqdata, GSeqData* refdata=NULL, long int qfidx=0);
 
 void reportStats(FILE* fout, const char* setname, GSuperLocus& stotal,
-       GSeqData* seqdata=NULL, GSeqData* refdata=NULL, int qfidx=-1);
+       GSeqData* seqdata=NULL, GSeqData* refdata=NULL, long int qfidx=-1);
 
-GSeqData* getQryData(int gid, GList<GSeqData>& qdata);
-void trackGData(int qcount, GList<GSeqTrack>& gtracks, GStr& fbasename, FILE** ftr, FILE** frs);
+GSeqData* getQryData(long int gid, GList<GSeqData>& qdata);
+void trackGData(long int qcount, GList<GSeqTrack>& gtracks, GStr& fbasename, FILE** ftr, FILE** frs);
 
 #define FWCLOSE(fh) if (fh!=NULL && fh!=stdout) fclose(fh)
 #define FRCLOSE(fh) if (fh!=NULL && fh!=stdin) fclose(fh)
@@ -221,10 +221,10 @@ GList<GStr> qryfiles(false,true,false);
 
 //list of GSeqTrack data, sorted by gseq_id
 GList<GSeqTrack> gseqtracks(true,true,true);
-GSeqTrack* findGSeqTrack(int gsid);
+GSeqTrack* findGSeqTrack(long int gsid);
 
 
-int cmpGTrackByName(const pointer p1, const pointer p2) {
+long int cmpGTrackByName(const pointer p1, const pointer p2) {
  return strcmp(((GSeqTrack*)p1)->gseq_name, ((GSeqTrack*)p2)->gseq_name);
 }
 
@@ -247,9 +247,9 @@ void RefReqCheck(bool v, const char* opt) {
 
 //preallocate the cmpovl slots for ref loci,
 // to keep the info about the query loci overlapping each of them by qfidx
-void prepRefLoci(GList<GLocus> & rloci, int qcount) {
-	for (int i=0;i<rloci.Count();i++)
-      for (int q=0;q<qcount;q++)
+void prepRefLoci(GList<GLocus> & rloci, long int qcount) {
+	for (long int i=0;i<rloci.Count();i++)
+      for (long int q=0;q<qcount;q++)
     	  rloci[i]->qlocovls.Add(new GList<GLocus>(true, false, true));
 }
 
@@ -263,7 +263,7 @@ int main(int argc, char* argv[]) {
   GArgs args(argc, argv,
 		  "version;help;debug;gids;cset;gidnames;gnames;no-exon-merge;no-merge;strict-match;cds-match;"
 		  "chr-stats;vACDSGEFJKLMNQTVRXhp:e:d:s:i:j:n:r:o:");
-  int e;
+  long int e;
   if ((e=args.isError())>0) {
     show_usage();
     GMessage("Invalid argument: %s\n", argv[e]);
@@ -383,7 +383,7 @@ int main(int argc, char* argv[]) {
   }
 
   outprefix=outbasename;
-  int di=outprefix.rindex(CHPATHSEP);
+  long int di=outprefix.rindex(CHPATHSEP);
   if (di>=0) outprefix.cut(0,di+1);
   if (gtf_tracking_verbose) GMessage("Prefix for output files: %s\n", outprefix.chars());
 
@@ -406,7 +406,7 @@ int main(int argc, char* argv[]) {
     //if (gtf_tracking_verbose) GMessage("..reference annotation loaded\n");
     if (haveRefs && !gtf_tracking_largeScale) {
     	//prepare qlocovls for each ref locus
-    	for (int i=0;i<ref_data.Count();i++) {
+    	for (long int i=0;i<ref_data.Count();i++) {
     		prepRefLoci(ref_data[i]->loci_f, qryfiles.Count());
     		prepRefLoci(ref_data[i]->loci_r, qryfiles.Count());
     	}
@@ -464,10 +464,10 @@ int main(int argc, char* argv[]) {
   f_out=fopen(outstats, "w");
   if (f_out==NULL) GError("Error creating output file %s!\n", outstats.chars());
   fprintf(f_out, "# gffcompare v%s | Command line was:\n#", VERSION);
-  for (int i=0;i<argc-1;i++)
+  for (long int i=0;i<argc-1;i++)
     fprintf(f_out, "%s ", argv[i]);
   fprintf(f_out, "%s\n#\n", argv[argc-1]);
-  //int qfileno=0;
+  //long int qfileno=0;
   GList<GSeqData>** qrysdata=NULL;
   FILE** tfiles=NULL;
   FILE** rtfiles=NULL;
@@ -484,7 +484,7 @@ int main(int argc, char* argv[]) {
   if (gffAnnotate) consGTF.append(".annotated.gtf");
               else consGTF.append(".combined.gtf");
 
-  for (int fi=0;fi<qryfiles.Count();fi++) {
+  for (long int fi=0;fi<qryfiles.Count();fi++) {
     GStr in_file(qryfiles[fi]->chars());
     GStr infname(getFileName(qryfiles[fi]->chars())); //file name only
     GStr indir(qryfiles[fi]->chars());
@@ -494,7 +494,7 @@ int main(int argc, char* argv[]) {
 
     //if (debug || (gtf_tracking_verbose && !gtf_tracking_largeScale))
     if (qryfiles.Count()>1)
-        GMessage("Loading query file #%d: %s\n",fi+1, in_file.chars());
+        GMessage("Loading query file #%ld: %s\n",fi+1, in_file.chars());
     if (in_file=="-") { f_in=stdin; in_file="stdin"; }
       else {
         f_in=fopen(in_file.chars(),"r");
@@ -526,14 +526,14 @@ int main(int argc, char* argv[]) {
     }
     GList<GSeqData>* pdata=new GList<GSeqData>(true,true,true);
     qrysdata[fi]=pdata;
-    //int discard_check=discard_redundant;
+    //long int discard_check=discard_redundant;
     //if (keepRefMatching) {
     //  discard_check=0;
     //}
     read_mRNAs(f_in, *pdata, &ref_data, !gffAnnotate, fi, in_file.chars(), multiexon_only);
     GSuperLocus gstats;
-    for (int g=0;g<pdata->Count();g++) { //for each genomic sequence in this qry dataset
-        int gsid=pdata->Get(g)->get_gseqid();
+    for (long int g=0;g<pdata->Count();g++) { //for each genomic sequence in this qry dataset
+        long int gsid=pdata->Get(g)->get_gseqid();
         GSeqData* refdata=getRefData(gsid, ref_data);//ref data for this contig
         if (!gtf_tracking_largeScale)
           processLoci(*(pdata->Get(g)), refdata, fi);
@@ -551,9 +551,9 @@ int main(int argc, char* argv[]) {
     //-- there could also be genomic sequences with no qry transcripts
     //   but only reference transcripts so they weren't found above
     if (haveRefs && !reduceRefs && !gtf_tracking_largeScale) {
-        for (int r=0;r<ref_data.Count();r++) {
+        for (long int r=0;r<ref_data.Count();r++) {
           GSeqData* refdata=ref_data[r];
-          int gsid=refdata->get_gseqid();
+          long int gsid=refdata->get_gseqid();
           if (getQryData(gsid, *pdata)==NULL) {
             reportStats(f_out, getGSeqName(gsid), gstats, NULL, refdata);
             }//completely missed all refdata on this contig
@@ -569,20 +569,20 @@ int main(int argc, char* argv[]) {
   if (f_nj!=NULL) fclose(f_nj); //to write missed introns
   gseqtracks.setSorted(&cmpGTrackByName);
   if (gtf_tracking_verbose && numQryFiles>1)
-	   GMessage("Tracking transcripts across %d query file(s)..\n", numQryFiles);
+	   GMessage("Tracking transcripts across %ld query file(s)..\n", numQryFiles);
   trackGData(numQryFiles, gseqtracks, outbasename, tfiles, rtfiles);
-  fprintf(f_out, "\n Total union super-loci across all input datasets: %d \n", xlocnum);
+  fprintf(f_out, "\n Total union super-loci across all input datasets: %ld \n", xlocnum);
   if (numQryFiles>1) {
-      fprintf(f_out, "  (%d multi-transcript, ~%.1f transcripts per locus)\n",
+      fprintf(f_out, "  (%ld multi-transcript, ~%.1f transcripts per locus)\n",
            total_xloci_alt, ((double)(GXConsensus::count))/xlocnum);
       }
-  int redundant_consensi=GXConsensus::count-outConsCount;
-  fprintf(f_out, "%d out of %d consensus transcripts written in %s (%d discarded as redundant)\n",
+  long int redundant_consensi=GXConsensus::count-outConsCount;
+  fprintf(f_out, "%ld out of %ld consensus transcripts written in %s (%ld discarded as redundant)\n",
 		  outConsCount, GXConsensus::count, consGTF.chars(), redundant_consensi);
   if (gtf_tracking_verbose) GMessage("Cleaning up..\n");
   GFREE(cprefix);
   // clean up
-  for (int i=0;i<numQryFiles;i++) {
+  for (long int i=0;i<numQryFiles;i++) {
     delete qrysdata[i];
   }
   GFREE(qrysdata);
@@ -597,17 +597,17 @@ int main(int argc, char* argv[]) {
 
 void show_exons(FILE* f, GffObj& m) {
   fprintf(f,"(");
-  int imax=m.exons.Count()-1;
-  for (int i=0;i<=imax;i++) {
-    if (i==imax) fprintf(f,"%d-%d)",m.exons[i]->start, m.exons[i]->end);
-            else fprintf(f,"%d-%d,",m.exons[i]->start, m.exons[i]->end);
+  long int imax=m.exons.Count()-1;
+  for (long int i=0;i<=imax;i++) {
+    if (i==imax) fprintf(f,"%ld-%ld)",m.exons[i]->start, m.exons[i]->end);
+            else fprintf(f,"%ld-%ld,",m.exons[i]->start, m.exons[i]->end);
     }
 }
 
-bool exon_match(GXSeg& r, GXSeg& q, uint fuzz=0) {
- uint sd = (r.start>q.start) ? r.start-q.start : q.start-r.start;
- uint ed = (r.end>q.end) ? r.end-q.end : q.end-r.end;
- uint ex_range=exonEndRange;
+bool exon_match(GXSeg& r, GXSeg& q, uint64 fuzz=0) {
+ uint64 sd = (r.start>q.start) ? r.start-q.start : q.start-r.start;
+ uint64 ed = (r.end>q.end) ? r.end-q.end : q.end-r.end;
+ uint64 ex_range=exonEndRange;
  if (ex_range<=fuzz) ex_range=fuzz;
  if ((r.flags&1) && (q.flags&1)) { // first exon ?
 	if (sd>ex_range) return false;
@@ -624,7 +624,7 @@ bool exon_match(GXSeg& r, GXSeg& q, uint fuzz=0) {
  return true;
 }
 
-void addQLocOvl(GLocus* rloc, GLocus* qloc, int qfidx) {
+void addQLocOvl(GLocus* rloc, GLocus* qloc, long int qfidx) {
 	//adds a qloc to a list of qloc overlaps (cmpovl list) based on qfidx
 	//only applies to a ref locus
 	if (qfidx>=rloc->qlocovls.Count())
@@ -633,18 +633,18 @@ void addQLocOvl(GLocus* rloc, GLocus* qloc, int qfidx) {
 }
 
 void compareLoci2R(GList<GLocus>& loci, GList<GSuperLocus>& cmpdata,
-                             GList<GLocus>& refloci, int qfidx) {
+                             GList<GLocus>& refloci, long int qfidx) {
  cmpdata.Clear();//a new list of superloci will be built
  if (refloci.Count()==0 || loci.Count()==0) return;
  //reset cmpovl and stats
- for (int i=0;i<refloci.Count();i++)
+ for (long int i=0;i<refloci.Count();i++)
 	 refloci[i]->creset();
  //find loci with overlapping refloci
  //and store cmpovl links both ways for ALL loci and refloci on this strand
- for (int l=0;l<loci.Count();l++) {
+ for (long int l=0;l<loci.Count();l++) {
    GLocus* locus=loci[l];
    locus->creset();
-   for (int j=0;j<refloci.Count();j++) {
+   for (long int j=0;j<refloci.Count();j++) {
      if (refloci[j]->start>locus->end) {
          if (refloci[j]->start > locus->end + GFF_MAX_LOCUS) break;
          continue;
@@ -661,7 +661,7 @@ void compareLoci2R(GList<GLocus>& loci, GList<GSuperLocus>& cmpdata,
  } //for each locus
 
  //create corresponding "superloci" from transitive overlapping between loci and ref
- for (int l=0;l<loci.Count();l++) {
+ for (long int l=0;l<loci.Count();l++) {
   if (loci[l]->v!=0) continue; //skip, already processed
   GSuperLocus* super=new GSuperLocus();
   super->qfidx=qfidx;
@@ -673,12 +673,12 @@ void compareLoci2R(GList<GLocus>& loci, GList<GSuperLocus>& cmpdata,
       if (locus->v!=0 || locus->cmpovl.Count()==0) continue;
       super->addQlocus(*locus);
       locus->v=1;
-      for (int r=0;r<locus->cmpovl.Count();r++) {
+      for (long int r=0;r<locus->cmpovl.Count();r++) {
         GLocus* rloc=locus->cmpovl[r];
         if (rloc->v==0) {
           super->addRlocus(*rloc);
           rloc->v=1;
-          for (int ll=0;ll<rloc->cmpovl.Count();ll++) {
+          for (long int ll=0;ll<rloc->cmpovl.Count();ll++) {
               if (rloc->cmpovl[ll]->v==0)
             	  lstack.Push(rloc->cmpovl[ll]);
           }
@@ -694,25 +694,25 @@ void compareLoci2R(GList<GLocus>& loci, GList<GSuperLocus>& cmpdata,
   // -- analyze mexons matching (base level metrics)
   cmpdata.Add(super);
   //make each ref locus keep track of all superloci containing it
-  for (int x=0;x<super->rmexons.Count();x++) {
+  for (long int x=0;x<super->rmexons.Count();x++) {
     super->rbases_all += super->rmexons[x].end-super->rmexons[x].start+1;
   }
-  for (int x=0;x<super->qmexons.Count();x++) {
+  for (long int x=0;x<super->qmexons.Count();x++) {
     super->qbases_all += super->qmexons[x].end-super->qmexons[x].start+1;
   }
-  int i=0; //locus mexons
-  int j=0; //refmexons
+  long int i=0; //locus mexons
+  long int j=0; //refmexons
   while (i<super->qmexons.Count() && j<super->rmexons.Count()) {
-     uint istart=super->qmexons[i].start;
-     uint iend=super->qmexons[i].end;
-     uint jstart=super->rmexons[j].start;
-     uint jend=super->rmexons[j].end;
+     uint64 istart=super->qmexons[i].start;
+     uint64 iend=super->qmexons[i].end;
+     uint64 jstart=super->rmexons[j].start;
+     uint64 jend=super->rmexons[j].end;
      if (iend<jstart) { i++; continue; }
      if (jend<istart) { j++; continue; }
      //v--overlap here:
-     uint ovlstart = jstart>istart? jstart : istart;
-     uint ovlend = iend<jend ? iend : jend;
-     uint ovlen=ovlend-ovlstart+1;
+     uint64 ovlstart = jstart>istart? jstart : istart;
+     uint64 ovlend = iend<jend ? iend : jend;
+     uint64 ovlen=ovlend-ovlstart+1;
      super->baseTP+=ovlen; //qbases_cov
      if (iend<jend) i++;
                else j++;
@@ -723,16 +723,16 @@ void compareLoci2R(GList<GLocus>& loci, GList<GSuperLocus>& cmpdata,
     }
   */
   // -- exon level comparison:
-  int* qexovl; //flags for qry exons with ref overlap
-  GCALLOC(qexovl,super->quexons.Count()*sizeof(int));
-  int* rexovl; //flags for ref exons with qry overlap
-  GCALLOC(rexovl,super->ruexons.Count()*sizeof(int));
-  for (int i=0;i<super->quexons.Count();i++) {
-	  uint istart=super->quexons[i].start;
-	  uint iend=super->quexons[i].end;
-	  for (int j=0;j<super->ruexons.Count();j++) {
-		  uint jstart=super->ruexons[j].start;
-		  uint jend=super->ruexons[j].end;
+  long int* qexovl; //flags for qry exons with ref overlap
+  GCALLOC(qexovl,super->quexons.Count()*sizeof(long int));
+  long int* rexovl; //flags for ref exons with qry overlap
+  GCALLOC(rexovl,super->ruexons.Count()*sizeof(long int));
+  for (long int i=0;i<super->quexons.Count();i++) {
+	  uint64 istart=super->quexons[i].start;
+	  uint64 iend=super->quexons[i].end;
+	  for (long int j=0;j<super->ruexons.Count();j++) {
+		  uint64 jstart=super->ruexons[j].start;
+		  uint64 jend=super->ruexons[j].end;
 		  if (iend<jstart) break;
 		  if (jend<istart) continue;
 		  //--- overlap here between quexons[i] and ruexons[j]
@@ -758,38 +758,38 @@ void compareLoci2R(GList<GLocus>& loci, GList<GSuperLocus>& cmpdata,
   } //qry uexon loop
   //DEBUG only:
   //if (super->exonTP > super->total_rexons)
-  //   GMessage("Warning: superlocus %d-%d has exonTP %d > total rexons %d\n",
+  //   GMessage("Warning: superlocus %ld-%ld has exonTP %ld > total rexons %ld\n",
   //      super->start, super->end, super->exonTP, super->total_rexons);
   super->m_exons=0; //ref exons with no query overlap
   super->w_exons=0; //qry exons with no ref overlap
-  for (int x=0;x<super->quexons.Count();x++)
+  for (long int x=0;x<super->quexons.Count();x++)
        if (qexovl[x]==0) super->w_exons++;
-  for (int x=0;x<super->ruexons.Count();x++)
+  for (long int x=0;x<super->ruexons.Count();x++)
        if (rexovl[x]==0) super->m_exons++;
   GFREE(rexovl);
   GFREE(qexovl);
 
   //-- intron level stats:
   //query:
-  int* qinovl=NULL; //flags for qry introns with at some ref intron overlap
-  int* qtpinovl=NULL; //flags for qry introns with ref intron match
+  long int* qinovl=NULL; //flags for qry introns with at some ref intron overlap
+  long int* qtpinovl=NULL; //flags for qry introns with ref intron match
   if (super->qintrons.Count()>0) {
-    GCALLOC(qinovl,super->qintrons.Count()*sizeof(int));
-    GCALLOC(qtpinovl,super->qintrons.Count()*sizeof(int));
+    GCALLOC(qinovl,super->qintrons.Count()*sizeof(long int));
+    GCALLOC(qtpinovl,super->qintrons.Count()*sizeof(long int));
   }
   //-- reference:
-  int* rinovl=NULL; //flags for ref introns with qry overlap
-  int* rtpinovl=NULL; //ref introns with qry intron match
+  long int* rinovl=NULL; //flags for ref introns with qry overlap
+  long int* rtpinovl=NULL; //ref introns with qry intron match
   if (super->rintrons.Count()>0) {
-    GCALLOC(rinovl,super->rintrons.Count()*sizeof(int));
-    GCALLOC(rtpinovl,super->rintrons.Count()*sizeof(int));
+    GCALLOC(rinovl,super->rintrons.Count()*sizeof(long int));
+    GCALLOC(rtpinovl,super->rintrons.Count()*sizeof(long int));
   }
-  for (int i=0;i<super->qintrons.Count();i++) {
-    uint istart=super->qintrons[i].start;
-    uint iend=super->qintrons[i].end;
-    for (int j=0;j<super->rintrons.Count();j++) {
-      uint jstart=super->rintrons[j].start;
-      uint jend=super->rintrons[j].end;
+  for (long int i=0;i<super->qintrons.Count();i++) {
+    uint64 istart=super->qintrons[i].start;
+    uint64 iend=super->qintrons[i].end;
+    for (long int j=0;j<super->rintrons.Count();j++) {
+      uint64 jstart=super->rintrons[j].start;
+      uint64 jend=super->rintrons[j].end;
       if (iend<jstart) break;
       if (jend<istart) continue;
       //--- overlap here between qintrons[i] and rintrons[j]
@@ -804,7 +804,7 @@ void compareLoci2R(GList<GLocus>& loci, GList<GSuperLocus>& cmpdata,
   } //qry intron loop
   super->m_introns=0; //ref introns with no query overlap (missed introns)
   super->w_introns=0; //qry introns with no ref overlap (wrong introns)
-  for (int x=0;x<super->qintrons.Count();x++) {
+  for (long int x=0;x<super->qintrons.Count();x++) {
        if (qinovl[x]==0) {
     	   super->w_introns++;
            //qry introns with no ref intron overlap at all
@@ -813,7 +813,7 @@ void compareLoci2R(GList<GLocus>& loci, GList<GSuperLocus>& cmpdata,
              super->i_qnotp.Add(super->qintrons[x]);
        }
   }
-  for (int x=0;x<super->rintrons.Count();x++) {
+  for (long int x=0;x<super->rintrons.Count();x++) {
        if (rinovl[x]==0) { //no qry intron overlap at all
              super->m_introns++; //ref introns totally missed = not having any query intron overlaps
              super->i_missed.Add(super->rintrons[x]);
@@ -831,21 +831,21 @@ void compareLoci2R(GList<GLocus>& loci, GList<GSuperLocus>& cmpdata,
   GVec<char> matched_refs(super->rmrnas.Count(), '\0'); //keep track of matched refs
                               //'=' when "exact" (within terminalMatchRange), or if no strict matching was requested
                               //'~' when stricter transcript matching is activated and only the intron chain was matched
-  //GVec<int> amatched_refs(super->rmrnas.Count(), 0); //keep track of fuzzy-matched refs
-  for (int i=0;i<super->qmrnas.Count();i++) {
-	  uint istart=super->qmrnas[i]->exons.First()->start;
-	  uint iend=super->qmrnas[i]->exons.Last()->end;
-	  for (int j=0;j<super->rmrnas.Count();j++) {
+  //GVec<long int> amatched_refs(super->rmrnas.Count(), 0); //keep track of fuzzy-matched refs
+  for (long int i=0;i<super->qmrnas.Count();i++) {
+	  uint64 istart=super->qmrnas[i]->exons.First()->start;
+	  uint64 iend=super->qmrnas[i]->exons.Last()->end;
+	  for (long int j=0;j<super->rmrnas.Count();j++) {
 		  if (matched_refs[j]=='=') continue; //already counted as ichainTP and mrnaTP
-		  uint jstart=super->rmrnas[j]->exons.First()->start;
-		  uint jend=super->rmrnas[j]->exons.Last()->end;
+		  uint64 jstart=super->rmrnas[j]->exons.First()->start;
+		  uint64 jend=super->rmrnas[j]->exons.Last()->end;
 		  if (iend<jstart) break;
 		  if (jend<istart) continue;
 		  //--- overlapping  transcripts ---
 		  if (super->qmrnas[i]->udata & 2) continue; //already found a matching ref for this
 		  GLocus* qlocus=((CTData*)super->qmrnas[i]->uptr)->locus;
 		  GLocus* rlocus=((CTData*)super->rmrnas[j]->uptr)->locus;
-		  int ovlen=0;
+		  long int ovlen=0;
 		  //look for a transcript match ('=' code for full exact exons match, '~' )
 		  char tmatch=transcriptMatch(*(super->qmrnas[i]),*(super->rmrnas[j]), ovlen, terminalMatchRange, cdsMatching);
 		  //bool isTMatch=(tmatch>0);
@@ -877,16 +877,16 @@ void compareLoci2R(GList<GLocus>& loci, GList<GSuperLocus>& cmpdata,
   } //qry loop
   //-- show missed references (not "matched" either '~' or '=') if requested
   if (f_rmiss!=NULL) {
-	  for (int i=0;i<super->rmrnas.Count();i++) {
+	  for (long int i=0;i<super->rmrnas.Count();i++) {
 		  if (matched_refs[i]==0)
 			  super->rmrnas[i]->printGxf(f_rmiss, pgffAny);
 	  }
   }
-  for (int ql=0;ql<super->qloci.Count();ql++) {
+  for (long int ql=0;ql<super->qloci.Count();ql++) {
       if (super->qloci[ql]->mrnaTP>0)
                  super->locusQTP++;
   }
-  for (int rl=0;rl<super->rloci.Count();rl++) {
+  for (long int rl=0;rl<super->rloci.Count();rl++) {
       if (super->rloci[rl]->mrnaTP >0 )
                  super->locusTP++;
   }
@@ -894,8 +894,8 @@ void compareLoci2R(GList<GLocus>& loci, GList<GSuperLocus>& cmpdata,
 }
 
 //look for qry data for a specific genomic sequence
-GSeqData* getQryData(int gid, GList<GSeqData>& qdata) {
-  int qi=-1;
+GSeqData* getQryData(long int gid, GList<GSeqData>& qdata) {
+  long int qi=-1;
   GSeqData f(gid);
   GSeqData* q=NULL;
   if (qdata.Found(&f,qi))
@@ -940,14 +940,14 @@ const char* getGeneID(GffObj& gfobj) {
 }
 
 void writeLoci(FILE* f, GList<GLocus> & loci) {
- for (int l=0;l<loci.Count();l++) {
+ for (long int l=0;l<loci.Count();l++) {
    GLocus& loc=*(loci[l]);
-   fprintf(f,"%s\t%s[%c]%d-%d\t", loc.mrna_maxcov->getID(),
+   fprintf(f,"%s\t%s[%c]%ld-%ld\t", loc.mrna_maxcov->getID(),
        loc.mrna_maxcov->getGSeqName(),
            loc.mrna_maxcov->strand, loc.start,loc.end);
    //now print all transcripts in this locus, comma delimited
-   int printfd=0;
-   for (int i=0;i<loc.mrnas.Count();i++) {
+   long int printfd=0;
+   for (long int i=0;i<loc.mrnas.Count();i++) {
       if (loc.mrnas[i]==loc.mrna_maxcov) continue;
       if (printfd==0) fprintf(f,"%s",loc.mrnas[i]->getID());
           else fprintf(f,",%s",loc.mrnas[i]->getID());
@@ -959,12 +959,12 @@ void writeLoci(FILE* f, GList<GLocus> & loci) {
    }
 }
 
-void printXQ1(FILE* f, int qidx, GList<GLocus>& qloci) {
-  int printfd=0;
+void printXQ1(FILE* f, long int qidx, GList<GLocus>& qloci) {
+  long int printfd=0;
   //print
-  for (int i=0;i<qloci.Count();i++) {
+  for (long int i=0;i<qloci.Count();i++) {
      if (qloci[i]->qfidx!=qidx) continue;
-      for (int j=0;j<qloci[i]->mrnas.Count();j++) {
+      for (long int j=0;j<qloci[i]->mrnas.Count();j++) {
         if (printfd==0) fprintf(f,"%s",qloci[i]->mrnas[j]->getID());
             else fprintf(f,",%s",qloci[i]->mrnas[j]->getID());
         printfd++;
@@ -973,8 +973,8 @@ void printXQ1(FILE* f, int qidx, GList<GLocus>& qloci) {
   if (printfd==0) fprintf(f,"-");
  }
 
-void numXLoci(GList<GXLocus>& xloci, int& last_id) {
-  for (int l=0;l<xloci.Count();l++) {
+void numXLoci(GList<GXLocus>& xloci, long int& last_id) {
+  for (long int l=0;l<xloci.Count();l++) {
     if (xloci[l]->qloci.Count()==0) continue; //we never print ref-only xloci
     last_id++;
     xloci[l]->id=last_id;
@@ -1002,14 +1002,14 @@ class GProtCl {
     }
 
    void addMerge(GProtCl& pcl, GXConsensus* pclnk) {
-    for (int i=0;i<pcl.protcl.Count();i++) {
+    for (long int i=0;i<pcl.protcl.Count();i++) {
       if (pcl.protcl[i]!=pclnk) {
           protcl.Add(pcl.protcl[i]);
           }
       }
     }
 
-   int aalen() {
+   long int aalen() {
     if (protcl.Count()==0) return 0;
     return protcl[0]->aalen;
    }
@@ -1023,8 +1023,8 @@ class GProtCl {
 
 class GTssCl:public GSeg { //experiment cluster of ref loci (isoforms)
  public:
-   uint fstart; //lowest coordinate of the first exon
-   uint fend; //highest coordinate of the first exon
+   uint64 fstart; //lowest coordinate of the first exon
+   uint64 fend; //highest coordinate of the first exon
    GList<GXConsensus> tsscl;
    GTssCl(GXConsensus* c=NULL):tsscl(true,false,false) {
      start=0;
@@ -1049,8 +1049,8 @@ class GTssCl:public GSeg { //experiment cluster of ref loci (isoforms)
             return true;
             }
      //check if it can be added to existing xconsensi
-     uint nfend=0;
-     uint nfstart=0;
+     uint64 nfend=0;
+     uint64 nfstart=0;
      if (c->tcons->strand=='-') {
         //no, the first exons don't have to overlap
         //if (!c->tcons->exons.Last()->overlap(fstart,fend)) return false;
@@ -1078,7 +1078,7 @@ class GTssCl:public GSeg { //experiment cluster of ref loci (isoforms)
      }
 
    void addMerge(GTssCl& cl, GXConsensus* clnk) {
-     for (int i=0;i<cl.tsscl.Count();i++) {
+     for (long int i=0;i<cl.tsscl.Count();i++) {
          if (cl.tsscl[i]==clnk) continue;
          tsscl.Add(cl.tsscl[i]);
          }
@@ -1089,22 +1089,22 @@ class GTssCl:public GSeg { //experiment cluster of ref loci (isoforms)
      }
 };
 
-void printConsGTF(FILE* fc, GXConsensus* xc, int xlocnum) {
+void printConsGTF(FILE* fc, GXConsensus* xc, long int xlocnum) {
  GStr t_id, g_id, xloc;
  GStr gene_name(xc->tcons->getGeneName());//always preserve original gene_name if present
  if (gffAnnotate) {
   //preserve original t_id and g_id if present
 	 t_id=xc->tcons->getID();
 	 g_id=xc->tcons->getGeneID();
-	 if (g_id.is_empty()) g_id.appendfmt("XLOC_%06d",xlocnum);
-	 else xloc.appendfmt("XLOC_%06d",xlocnum); //xloc tag only added if no gene_id present
+	 if (g_id.is_empty()) g_id.appendfmt("XLOC_%06ld",xlocnum);
+	 else xloc.appendfmt("XLOC_%06ld",xlocnum); //xloc tag only added if no gene_id present
  }
   else { //override t_id and g_id with cprefix and XLOC ID
- 	 t_id.appendfmt("%s_%08d",cprefix, xc->id);
-	 g_id.appendfmt("XLOC_%06d",xlocnum);
+ 	 t_id.appendfmt("%s_%08ld",cprefix, xc->id);
+	 g_id.appendfmt("XLOC_%06ld",xlocnum);
  }
  fprintf(fc,
-   "%s\t%s\ttranscript\t%d\t%d\t.\t%c\t.\ttranscript_id \"%s\"; gene_id \"%s\";"  ,
+   "%s\t%s\ttranscript\t%ld\t%ld\t.\t%c\t.\ttranscript_id \"%s\"; gene_id \"%s\";"  ,
    xc->tcons->getGSeqName(),xc->tcons->getTrackName(),xc->tcons->start, xc->tcons->end, xc->tcons->strand,
      t_id.chars(), g_id.chars());
  GStr ref_gene_name;
@@ -1151,7 +1151,7 @@ void printConsGTF(FILE* fc, GXConsensus* xc, int xlocnum) {
  else {
      fprintf(fc, " oId \"%s\";",xc->tcons->getID());
      if (xc->contained) {
-       fprintf(fc, " contained_in \"%s_%08d\";", cprefix, xc->contained->id);
+       fprintf(fc, " contained_in \"%s_%08ld\";", cprefix, xc->contained->id);
        }
  }
  if (haveRefs) {
@@ -1173,16 +1173,16 @@ void printConsGTF(FILE* fc, GXConsensus* xc, int xlocnum) {
 	s=xc->tcons->getAttr("cmp_ref_gene", true);
 	if (s) fprintf(fc, " cmp_ref_gene \"%s\";",s);
  }
- if (xc->tss_id>0) fprintf(fc, " tss_id \"TSS%d\";",xc->tss_id);
- if (xc->p_id>0) fprintf(fc, " p_id \"P%d\";",xc->p_id);
+ if (xc->tss_id>0) fprintf(fc, " tss_id \"TSS%ld\";",xc->tss_id);
+ if (xc->p_id>0) fprintf(fc, " p_id \"P%ld\";",xc->p_id);
  if (numQryFiles>1) {
-	 fprintf(fc, " num_samples \"%d\";",xc->qcount);
+	 fprintf(fc, " num_samples \"%ld\";",xc->qcount);
  }
  fprintf(fc,"\n");
  //now print exons
- for (int i=0;i<xc->tcons->exons.Count();i++) {
+ for (long int i=0;i<xc->tcons->exons.Count();i++) {
    fprintf(fc,
-     "%s\t%s\texon\t%d\t%d\t.\t%c\t.\ttranscript_id \"%s\"; gene_id \"%s\"; exon_number \"%d\";\n",
+     "%s\t%s\texon\t%ld\t%ld\t.\t%c\t.\ttranscript_id \"%s\"; gene_id \"%s\"; exon_number \"%ld\";\n",
      xc->tcons->getGSeqName(),xc->tcons->getTrackName(),xc->tcons->exons[i]->start, xc->tcons->exons[i]->end, xc->tcons->strand,
 	 t_id.chars(), g_id.chars(), i+1);
        //xlocnum, cprefix, xc->id, i+1);
@@ -1192,13 +1192,13 @@ void printConsGTF(FILE* fc, GXConsensus* xc, int xlocnum) {
 void tssCluster(GXLocus& xloc)
 {
     GList<GTssCl> xpcls(true,true,false);
-    for (int i=0;i<xloc.tcons.Count();i++)
+    for (long int i=0;i<xloc.tcons.Count();i++)
     {
         GXConsensus* c=xloc.tcons[i];
         //if (c->tcons->exons.Count()<2) continue;  //should we skip single-exon transcripts ??
-        GArray<int> mrgloci(true);
-        int lfound=0;
-        for (int l=0;l<xpcls.Count();l++)
+        GArray<long int> mrgloci(true);
+        long int lfound=0;
+        for (long int l=0;l<xpcls.Count();l++)
         {
             if (xpcls[l]->end<c->tcons->exons.First()->start) continue;
             if (xpcls[l]->start>c->tcons->exons.Last()->end) break;
@@ -1218,33 +1218,33 @@ void tssCluster(GXLocus& xloc)
         }
         else if (lfound>1)
         {
-            for (int l=1;l<lfound;l++)
+            for (long int l=1;l<lfound;l++)
             {
-                int mlidx=mrgloci[l]-l+1;
+                long int mlidx=mrgloci[l]-l+1;
                 xpcls[mrgloci[0]]->addMerge(*xpcls[mlidx], c);
                 xpcls.Delete(mlidx);
             }
         }
 
     }//for each xconsensus in this xlocus
-    for (int l=0;l<xpcls.Count();l++)
+    for (long int l=0;l<xpcls.Count();l++)
     {
         //if (xpcls[l]->tsscl.Count()<2) continue;
         tsscl_num++;
-        for (int i=0;i<xpcls[l]->tsscl.Count();i++)
+        for (long int i=0;i<xpcls[l]->tsscl.Count();i++)
             xpcls[l]->tsscl[i]->tss_id=tsscl_num;
         //processTssCl(xcds_num, xpcls[l], faseq);
     }
 }
 
-void printXLoci(FILE* f, FILE* fc, int qcount, GList<GXLocus>& xloci, /* GFaSeqGet *faseq, */ FILE* fr=NULL) {
-	for (int l=0;l<xloci.Count();l++) {
+void printXLoci(FILE* f, FILE* fc, long int qcount, GList<GXLocus>& xloci, /* GFaSeqGet *faseq, */ FILE* fr=NULL) {
+	for (long int l=0;l<xloci.Count();l++) {
 		if (xloci[l]->qloci.Count()==0) continue;
 		GXLocus& xloc=*(xloci[l]);
 		xloc.checkContainment(keepAltTSS, allowIntronSticking);
 		tssCluster(xloc);//cluster and assign tss_id and cds_id to each xconsensus in xloc
 		//protCluster(xloc,faseq);
-		for (int c=0;c<xloc.tcons.Count();c++) {
+		for (long int c=0;c<xloc.tcons.Count();c++) {
 			if (discardContained && xloc.tcons[c]->contained!=NULL) {
 				if (!(keepRefMatching && xloc.tcons[c]->refcode=='='))
 				{
@@ -1255,15 +1255,15 @@ void printXLoci(FILE* f, FILE* fc, int qcount, GList<GXLocus>& xloci, /* GFaSeqG
 			printConsGTF(fc,xloc.tcons[c],xloc.id);
 			++outConsCount;
 		}
-		fprintf(f,"XLOC_%06d\t%s[%c]%d-%d\t", xloc.id,
+		fprintf(f,"XLOC_%06ld\t%s[%c]%ld-%ld\t", xloc.id,
 				xloc.qloci[0]->mrna_maxcov->getGSeqName(),
 				xloc.strand, xloc.start,xloc.end);
 		//now print all transcripts in this locus, comma delimited
 		//first, ref loci, if any
-		int printfd=0;
+		long int printfd=0;
 		if (xloc.rloci.Count()>0) {
-			for (int i=0;i<xloc.rloci.Count();i++) {
-				for (int j=0;j<xloc.rloci[i]->mrnas.Count();j++) {
+			for (long int i=0;i<xloc.rloci.Count();i++) {
+				for (long int j=0;j<xloc.rloci[i]->mrnas.Count();j++) {
 					if (printfd==0) fprintf(f,"%s|%s",getGeneID(xloc.rloci[i]->mrnas[j]),
 							xloc.rloci[i]->mrnas[j]->getID());
 					else fprintf(f,",%s|%s",getGeneID(xloc.rloci[i]->mrnas[j]),
@@ -1276,7 +1276,7 @@ void printXLoci(FILE* f, FILE* fc, int qcount, GList<GXLocus>& xloci, /* GFaSeqG
 			fprintf(f,"-");
 		}
 		//second, all the query transcripts
-		for (int qi=0;qi<qcount;qi++) {
+		for (long int qi=0;qi<qcount;qi++) {
 			fprintf(f,"\t");
 			printXQ1(f,qi,xloc.qloci);
 		}
@@ -1288,21 +1288,21 @@ void writeIntron(FILE* f, char strand, GFaSeqGet* faseq, GSeg& iseg,
                 GList<GffObj>& mrnas, bool wrong=false) {
 //find a ref mrna having this intron
   GffObj* rm=NULL;
-  for (int i=0;i<mrnas.Count();i++) {
+  for (long int i=0;i<mrnas.Count();i++) {
    GffObj* m=mrnas[i];
    if (m->start>iseg.end) break;
    if (m->end<iseg.start) continue;
    //intron coords overlaps mrna region
-   for (int j=1;j<m->exons.Count();j++) {
+   for (long int j=1;j<m->exons.Count();j++) {
       if (iseg.start==m->exons[j-1]->end+1 &&
             iseg.end==m->exons[j]->start-1) { rm=m; break; } //match found
       }//for each intron
    if (rm!=NULL) break;
    } //for each ref mrna in this locus
- if (rm==NULL) GError("Error: couldn't find ref mrna for intron %d-%d! (BUG)\n",
+ if (rm==NULL) GError("Error: couldn't find ref mrna for intron %ld-%ld! (BUG)\n",
                          iseg.start,iseg.end);
- int ilen=iseg.end-iseg.start+1;
- fprintf(f,"%s\t%s\tintron\t%d\t%d\t.\t%c\t.\t",
+ long int ilen=iseg.end-iseg.start+1;
+ fprintf(f,"%s\t%s\tintron\t%ld\t%ld\t.\t%c\t.\t",
             rm->getGSeqName(),rm->getTrackName(),iseg.start,iseg.end,strand);
  if (faseq!=NULL) {
    const char* gseq=faseq->subseq(iseg.start, ilen);
@@ -1321,21 +1321,21 @@ void writeIntron(FILE* f, char strand, GFaSeqGet* faseq, GSeg& iseg,
 void reportMIntrons(FILE* fm, FILE* fn, FILE* fq, char strand,
             GList<GSuperLocus>& cmpdata) {
   if (fm==NULL) return;
-  for (int l=0;l<cmpdata.Count();l++) {
+  for (long int l=0;l<cmpdata.Count();l++) {
     GSuperLocus *sl=cmpdata[l];
     //cache the whole locus sequence if possible
     //write these introns and their splice sites into the file
-    for (int i=0;i<sl->i_missed.Count();i++)
+    for (long int i=0;i<sl->i_missed.Count();i++)
       writeIntron(fm, strand, NULL, sl->i_missed[i], sl->rmrnas);
     if (fn!=NULL) {
-        for (int i=0;i<sl->i_notp.Count();i++)
+        for (long int i=0;i<sl->i_notp.Count();i++)
           writeIntron(fn, strand, NULL, sl->i_notp[i], sl->rmrnas);
         }
     if (fq!=NULL) {
-     for (int i=0;i<sl->i_qwrong.Count();i++) {
+     for (long int i=0;i<sl->i_qwrong.Count();i++) {
        writeIntron(fq, strand, NULL, sl->i_qwrong[i], sl->qmrnas, true);
        }
-     for (int i=0;i<sl->i_qnotp.Count();i++) {
+     for (long int i=0;i<sl->i_qnotp.Count();i++) {
        writeIntron(fq, strand, NULL, sl->i_qnotp[i], sl->qmrnas);
        }
      }
@@ -1346,22 +1346,22 @@ void writeNIntron(FILE* f, char strand, GFaSeqGet* faseq, GSeg& iseg,
                 GList<GffObj>& mrnas) {
 //find all the mrnas having this intron
   GVec<GffObj*> rms;
-  for (int i=0;i<mrnas.Count();i++) {
+  for (long int i=0;i<mrnas.Count();i++) {
    GffObj* m=mrnas[i];
    if (m->start>iseg.end) break;
    if (m->end<iseg.start) continue;
    //intron coords overlaps mrna region
-   for (int j=1;j<m->exons.Count();j++) {
+   for (long int j=1;j<m->exons.Count();j++) {
       if (iseg.start==m->exons[j-1]->end+1 &&
             iseg.end==m->exons[j]->start-1) {
               rms.Add(m);
             } //match found
       }//for each intron
    } //for each ref mrna in this locus
- if (rms.Count()==0) GError("Error: couldn't find transcripts for intron %d-%d! (BUG)\n",
+ if (rms.Count()==0) GError("Error: couldn't find transcripts for intron %ld-%ld! (BUG)\n",
                          iseg.start,iseg.end);
- int ilen=iseg.end-iseg.start+1;
- fprintf(f,"%s\t%d\t%d\t%c\t",
+ long int ilen=iseg.end-iseg.start+1;
+ fprintf(f,"%s\t%ld\t%ld\t%c\t",
             rms[0]->getGSeqName(),iseg.start,iseg.end,strand);
 
  if (faseq!=NULL) { //print splice sites!
@@ -1372,7 +1372,7 @@ void writeNIntron(FILE* f, char strand, GFaSeqGet* faseq, GSeg& iseg,
            toupper(cseq[ilen-2]),toupper(cseq[ilen-1]));
    GFREE(cseq);
  }
- for (int i=0;i<rms.Count();i++) {
+ for (long int i=0;i<rms.Count();i++) {
     if (i) fprintf(f, ",%s", rms[i]->getID());
     else fprintf(f, "%s", rms[i]->getID());
  }
@@ -1381,14 +1381,14 @@ void writeNIntron(FILE* f, char strand, GFaSeqGet* faseq, GSeg& iseg,
 
 void reportNIntrons(FILE* fn, GFaSeqGet* fq, char strand, GList<GSuperLocus>& cmpdata) {
 	if (fn==NULL) return;
-	for (int l=0;l<cmpdata.Count();l++) {
+	for (long int l=0;l<cmpdata.Count();l++) {
 		GSuperLocus *sl=cmpdata[l];
-		for (int i=0;i<sl->i_qnotp.Count();i++)
+		for (long int i=0;i<sl->i_qnotp.Count();i++)
 			writeNIntron(fn, strand, fq, sl->i_qnotp[i], sl->qmrnas);
 	}
 }
 
-void processLoci(GSeqData& seqdata, GSeqData* refdata, int qfidx) {
+void processLoci(GSeqData& seqdata, GSeqData* refdata, long int qfidx) {
     //GList<GSeqLoci>& glstloci, GList<GSeqCmpRegs>& cmpdata)
 
   if (refdata!=NULL) {
@@ -1422,13 +1422,13 @@ void collectRLocData(GSuperLocus& stats, GLocus& loc) {
 	stats.m_exons+=loc.uexons.Count(); //missed ref exons
 	stats.m_introns+=loc.introns.Count(); //missed ref introns
 	stats.m_loci++; //missed ref loci
-	for (int e=0;e<loc.mexons.Count();e++) {
+	for (long int e=0;e<loc.mexons.Count();e++) {
 		 stats.rbases_all+=loc.mexons[e].end-loc.mexons[e].start+1;
 	}
 }
 
-void collectRNOvl(GSuperLocus& stats, GList<GLocus>& loci, int qfidx) { //, const char* gseqname) {
-  for (int l=0;l<loci.Count();l++) {
+void collectRNOvl(GSuperLocus& stats, GList<GLocus>& loci, long int qfidx) { //, const char* gseqname) {
+  for (long int l=0;l<loci.Count();l++) {
     if (loci[l]->qlocovls[qfidx]->Count()==0) // cmpovl is across all query files so it won't account
     	                            //for refs if a previous query set cmpovl for that ref locus
       collectRLocData(stats,*loci[l]);
@@ -1436,7 +1436,7 @@ void collectRNOvl(GSuperLocus& stats, GList<GLocus>& loci, int qfidx) { //, cons
 }
 
 void collectRData(GSuperLocus& stats, GList<GLocus>& loci) {
- for (int l=0;l<loci.Count();l++)
+ for (long int l=0;l<loci.Count();l++)
       collectRLocData(stats,*loci[l]);
 }
 
@@ -1453,13 +1453,13 @@ void collectQLocData(GSuperLocus& stats, GLocus& loc) {
     stats.total_qloci_alt++;
  stats.w_exons+=loc.uexons.Count();
  stats.w_introns+=loc.introns.Count();
- for (int e=0;e<loc.mexons.Count();e++) {
+ for (long int e=0;e<loc.mexons.Count();e++) {
    stats.qbases_all+=loc.mexons[e].end-loc.mexons[e].start+1;
    }
 }
 
 void collectQData(GSuperLocus& stats, GList<GLocus>& loci) {
- for (int l=0;l<loci.Count();l++) {
+ for (long int l=0;l<loci.Count();l++) {
      //this is called when no refdata is given, so all these loci are nloci
      //nloci.Add(loci[l]);
      collectQLocData(stats,*loci[l]);
@@ -1467,7 +1467,7 @@ void collectQData(GSuperLocus& stats, GList<GLocus>& loci) {
 }
 
 void collectQNOvl(GSuperLocus& stats, GList<GLocus>& loci, GList<GLocus>& nloci) {
-  for (int l=0;l<loci.Count();l++) {
+  for (long int l=0;l<loci.Count();l++) {
     if (loci[l]->cmpovl.Count()==0) {//locus with no ref loci overlaps
       nloci.Add(loci[l]);
       if (!reduceQrys) collectQLocData(stats,*loci[l]);
@@ -1476,26 +1476,26 @@ void collectQNOvl(GSuperLocus& stats, GList<GLocus>& loci, GList<GLocus>& nloci)
 }
 
 void collectQU(GSuperLocus& stats, GList<GLocus>& nloci) {
-  for (int l=0;l<nloci.Count();l++) {
+  for (long int l=0;l<nloci.Count();l++) {
     //stats.w_loci++; //novel/wrong loci
     collectQLocData(stats, *nloci[l]);
     }
 }
 
 void printLocus(FILE* f, GLocus& loc, const char* gseqname) {
-  fprintf(f, "## Locus %s:%d-%d\n",gseqname, loc.start, loc.end);
-  for (int m=0;m<loc.mrnas.Count();m++) {
+  fprintf(f, "## Locus %s:%ld-%ld\n",gseqname, loc.start, loc.end);
+  for (long int m=0;m<loc.mrnas.Count();m++) {
     loc.mrnas[m]->printGtf(f);
     }
 }
 
 void collectCmpData(GSuperLocus& stats, GList<GSuperLocus>& cmpdata) { //, const char* gseqname) {
- for (int c=0;c<cmpdata.Count();c++) {
+ for (long int c=0;c<cmpdata.Count();c++) {
    stats.addStats(*cmpdata[c]);
    /*
    if (f_nloci!=NULL && cmpdata[c]->locusTP==0 && cmpdata[c]->rloci.Count()>0) {
-      fprintf(f_nloci, "# Superlocus %s:%d-%d\n",gseqname, cmpdata[c]->start, cmpdata[c]->end);
-      for (int l=0;l<cmpdata[c]->rloci.Count();l++) {
+      fprintf(f_nloci, "# Superlocus %s:%ld-%ld\n",gseqname, cmpdata[c]->start, cmpdata[c]->end);
+      for (long int l=0;l<cmpdata[c]->rloci.Count();l++) {
          printLocus(f_nloci,*cmpdata[c]->rloci[l], gseqname);
          }
       }
@@ -1504,22 +1504,22 @@ void collectCmpData(GSuperLocus& stats, GList<GSuperLocus>& cmpdata) { //, const
 }
 
 void printLociQ(FILE* f, GList<GLocus>& loci, char c=' ') {
-  for (int i=0;i<loci.Count();i++) {
+  for (long int i=0;i<loci.Count();i++) {
      GLocus& loc=*(loci[i]);
-     for (int j=0;j<loc.mrnas.Count();j++) {
+     for (long int j=0;j<loc.mrnas.Count();j++) {
         fprintf(f, "%s\t%c\t%c\t%s\n", loc.mrnas[j]->getID(), loc.mrnas[j]->strand, c, loc.mrnas[j]->getGSeqName());
      }
   }
 }
 
 void printLocQ(FILE *f, GLocus& loc) {
-    for (int j=0;j<loc.mrnas.Count();j++) {
+    for (long int j=0;j<loc.mrnas.Count();j++) {
        fprintf(f, "%s\n", loc.mrnas[j]->getID());
     }
 }
 
 
-void collectStats(GSuperLocus& stats, GSeqData* seqdata, GSeqData* refdata, int qfidx) {
+void collectStats(GSuperLocus& stats, GSeqData* seqdata, GSeqData* refdata, long int qfidx) {
  //collect all stats for a single genomic sequence into stats
  if (seqdata==NULL) { //for contig/chromosome with no qry data
    if (reduceRefs || refdata==NULL) return;
@@ -1529,10 +1529,10 @@ void collectStats(GSuperLocus& stats, GSeqData* seqdata, GSeqData* refdata, int 
  }
 
  if (refdata==NULL) {//reference data missing on this contig
-   for (int l=0;l<seqdata->loci_f.Count();l++) {
+   for (long int l=0;l<seqdata->loci_f.Count();l++) {
       seqdata->nloci_f.Add(seqdata->loci_f[l]);
    }
-   for (int l=0;l<seqdata->loci_r.Count();l++) {
+   for (long int l=0;l<seqdata->loci_r.Count();l++) {
       seqdata->nloci_r.Add(seqdata->loci_r[l]);
    }
    if (reduceQrys) return;
@@ -1559,7 +1559,7 @@ void collectStats(GSuperLocus& stats, GSeqData* seqdata, GSeqData* refdata, int 
 }
 
 void reportStats(FILE* fout, const char* setname, GSuperLocus& stotal,
-                          GSeqData* seqdata, GSeqData* refdata, int qfidx) {
+                          GSeqData* seqdata, GSeqData* refdata, long int qfidx) {
   GSuperLocus stats;
   bool finalSummary=(seqdata==NULL && refdata==NULL);
   GSuperLocus *ps=(finalSummary ? &stotal : &stats );
@@ -1579,19 +1579,19 @@ void reportStats(FILE* fout, const char* setname, GSuperLocus& stotal,
   if (seqdata!=NULL) fprintf(fout, "#> Genomic sequence: %s \n", setname);
                 else fprintf(fout, "\n#= Summary for dataset: %s \n", setname);
 
-  fprintf(fout,   "#     Query mRNAs : %7d in %7d loci  (%d multi-exon transcripts)\n",
+  fprintf(fout,   "#     Query mRNAs : %7ld in %7ld loci  (%ld multi-exon transcripts)\n",
           ps->total_qmrnas, ps->total_qloci, ps->total_qichains);
-  fprintf(fout, "#            (%d multi-transcript loci, ~%.1f transcripts per locus)\n",
+  fprintf(fout, "#            (%ld multi-transcript loci, ~%.1f transcripts per locus)\n",
           ps->total_qloci_alt, ((double)ps->total_qmrnas/ps->total_qloci));
 
   if (haveRefs) {
-    fprintf(fout, "# Reference mRNAs : %7d in %7d loci  (%d multi-exon)\n",
+    fprintf(fout, "# Reference mRNAs : %7ld in %7ld loci  (%ld multi-exon)\n",
             ps->total_rmrnas, ps->total_rloci, ps->total_richains);
     if (ps->baseTP+ps->baseFP==0 || ps->baseTP+ps->baseFN==0) return;
-    fprintf(fout, "# Super-loci w/ reference transcripts:  %7d\n",ps->total_superloci);
+    fprintf(fout, "# Super-loci w/ reference transcripts:  %7ld\n",ps->total_superloci);
 
     /*if (seqdata!=NULL) {
-      fprintf(fout, "          ( %d/%d on forward/reverse strand)\n",
+      fprintf(fout, "          ( %ld/%ld on forward/reverse strand)\n",
              seqdata->gstats_f.Count(),seqdata->gstats_r.Count());
        }*/
     fprintf(fout, "#-----------------| Sensitivity | Precision  |\n");
@@ -1601,7 +1601,7 @@ void reportStats(FILE* fout, const char* setname, GSuperLocus& stotal,
     sp=(100.0*(double)ps->exonQTP)/ps->total_qexons;
     sn=(100.0*(double)ps->exonTP)/ps->total_rexons;
     //DEBUG only:
-    //fprintf(fout, "======> Exon stats: %d total_qexons, %d total_rexons, %d exonTP, %d exonFP, %d exonFN\n",
+    //fprintf(fout, "======> Exon stats: %ld total_qexons, %ld total_rexons, %ld exonTP, %ld exonFP, %ld exonFN\n",
     //   ps->total_rexons, ps->total_qexons, ps->exonTP, ps->exonFP, ps->exonFN);
     fprintf(fout, "        Exon level:   %5.1f     |   %5.1f    |\n",sn, sp);
     if (ps->total_rintrons>0) {
@@ -1620,36 +1620,36 @@ void reportStats(FILE* fout, const char* setname, GSuperLocus& stotal,
     sp=(100.0*(double)ps->locusQTP)/ps->total_qloci;
     sn=(100.0*(double)ps->locusTP)/ps->total_rloci;  //(ps->locusTP+ps->locusFN);
     fprintf(fout, "       Locus level:   %5.1f     |   %5.1f    |\n",sn, sp);
-    //fprintf(fout, "                   (locus TP=%d, total ref loci=%d)\n",ps->locusTP, ps->total_rloci);
-    fprintf(fout,"\n     Matching intron chains: %7d\n",ps->ichainTP);
-    fprintf(fout,  "       Matching transcripts: %7d\n",ps->mrnaTP);
-    fprintf(fout,  "              Matching loci: %7d\n",ps->locusTP);
+    //fprintf(fout, "                   (locus TP=%ld, total ref loci=%ld)\n",ps->locusTP, ps->total_rloci);
+    fprintf(fout,"\n     Matching intron chains: %7ld\n",ps->ichainTP);
+    fprintf(fout,  "       Matching transcripts: %7ld\n",ps->mrnaTP);
+    fprintf(fout,  "              Matching loci: %7ld\n",ps->locusTP);
     fprintf(fout, "\n");
     sn=(100.0*(double)ps->m_exons)/(ps->total_rexons);
-    fprintf(fout, "          Missed exons: %7d/%d\t(%5.1f%%)\n",ps->m_exons, ps->total_rexons, sn);
+    fprintf(fout, "          Missed exons: %7ld/%ld\t(%5.1f%%)\n",ps->m_exons, ps->total_rexons, sn);
     sn=(100.0*(double)ps->w_exons)/(ps->total_qexons);
-    fprintf(fout, "           Novel exons: %7d/%d\t(%5.1f%%)\n",ps->w_exons, ps->total_qexons,sn);
+    fprintf(fout, "           Novel exons: %7ld/%ld\t(%5.1f%%)\n",ps->w_exons, ps->total_qexons,sn);
     if (ps->total_rintrons>0) {
     sn=(100.0*(double)ps->m_introns)/(ps->total_rintrons);
-    fprintf(fout, "        Missed introns: %7d/%d\t(%5.1f%%)\n",ps->m_introns, ps->total_rintrons, sn);
+    fprintf(fout, "        Missed introns: %7ld/%ld\t(%5.1f%%)\n",ps->m_introns, ps->total_rintrons, sn);
     }
     if (ps->total_qintrons>0) {
     sn=(100.0*(double)ps->w_introns)/(ps->total_qintrons);
-    fprintf(fout, "         Novel introns: %7d/%d\t(%5.1f%%)\n",ps->w_introns, ps->total_qintrons,sn);
+    fprintf(fout, "         Novel introns: %7ld/%ld\t(%5.1f%%)\n",ps->w_introns, ps->total_qintrons,sn);
     }
     if (ps->total_rloci>0) {
     sn=(100.0*(double)ps->m_loci)/(ps->total_rloci);
-    fprintf(fout, "           Missed loci: %7d/%d\t(%5.1f%%)\n",ps->m_loci, ps->total_rloci, sn);
+    fprintf(fout, "           Missed loci: %7ld/%ld\t(%5.1f%%)\n",ps->m_loci, ps->total_rloci, sn);
     }
     if (ps->total_qloci>0) {
     sn=(100.0*(double)ps->w_loci)/(ps->total_qloci);
-    fprintf(fout, "            Novel loci: %7d/%d\t(%5.1f%%)\n",ps->w_loci, ps->total_qloci,sn);
+    fprintf(fout, "            Novel loci: %7ld/%ld\t(%5.1f%%)\n",ps->w_loci, ps->total_qloci,sn);
     }
 
   }
 }
 
-int inbuf_len=1024; //starting inbuf capacity
+long int inbuf_len=1024; //starting inbuf capacity
 char* inbuf=NULL; // incoming buffer for sequence lines.
 
 void loadRefDescr(const char* fname) {
@@ -1657,11 +1657,11 @@ void loadRefDescr(const char* fname) {
   FILE *f=fopen(fname, "rb");
   if (f==NULL) GError("Error opening exon file: %s\n",fname);
   char* line;
-  int llen=0;
+  long int llen=0;
   off_t fpos;
   while ((line=fgetline(inbuf, inbuf_len, f, &fpos, &llen))!=NULL) {
    if (strlen(line)<=2) continue;
-   int idlen=strcspn(line,"\t ");
+   long int idlen=strcspn(line,"\t ");
    char* p=line+idlen;
    if (idlen<llen && idlen>0) {
      *p=0;
@@ -1671,16 +1671,16 @@ void loadRefDescr(const char* fname) {
   }
 }
 
-GSeqTrack* findGSeqTrack(int gsid) {
+GSeqTrack* findGSeqTrack(long int gsid) {
   GSeqTrack f(numQryFiles, gsid);
-  int fidx=-1;
+  long int fidx=-1;
   if (gseqtracks.Found(&f,fidx))
      return gseqtracks[fidx];
   fidx=gseqtracks.Add(new GSeqTrack(numQryFiles, gsid));
   return gseqtracks[fidx];
 }
 
-GffObj *findRefMatch(GffObj &m, GLocus &rloc, int &ovlen)
+GffObj *findRefMatch(GffObj &m, GLocus &rloc, long int &ovlen)
 {
   ovlen = 0;
   CTData *mdata = ((CTData *)m.uptr);
@@ -1697,9 +1697,9 @@ GffObj *findRefMatch(GffObj &m, GLocus &rloc, int &ovlen)
   }
   // if (rloc==NULL|| m==NULL) return NULL;
   GffObj *ret = NULL;
-  for (int r = 0; r < rloc.mrnas.Count(); r++)
+  for (long int r = 0; r < rloc.mrnas.Count(); r++)
   {
-    int olen = 0;
+    long int olen = 0;
     char eqcode = 0;
     if ((eqcode = transcriptMatch(m, *(rloc.mrnas[r]), olen, 0, cdsMatching)) > 0)
     {
@@ -1747,24 +1747,24 @@ GXConsensus* addXCons(GXLocus* xloc, GffObj* ref, char ovlcode, GffObj* tcons, C
  return c;
 }
 
-void findTMatches(GTrackLocus& loctrack, int qcount) {
+void findTMatches(GTrackLocus& loctrack, long int qcount) {
 	//perform an all vs. all ichain-match for all transcripts across all loctrack[i]->qloci
 	//link best "match" for each qry transcript across qry datasets
-	for (int q=0;q<qcount-1;q++) { //for each qry dataset
+	for (long int q=0;q<qcount-1;q++) { //for each qry dataset
 		if (loctrack[q]==NULL) continue;
-		for (int qi=0;qi<loctrack[q]->Count();qi++) { // for each transcript in q dataset
+		for (long int qi=0;qi<loctrack[q]->Count();qi++) { // for each transcript in q dataset
 			GffObj* qi_t=loctrack[q]->Get(qi);
 			CTData* qi_d=(CTData*)qi_t->uptr;
 			//if (qi_d->eqlist!=NULL && qi_t->exons.Count()>1)
 			//  continue; //this is part of an EQ chain already
 			GArray<CEqMatch> eqmatches(true);
-			for (int n=q+1;n<qcount;n++) { // for every next/successor dataset
+			for (long int n=q+1;n<qcount;n++) { // for every next/successor dataset
 				if (loctrack[n]==NULL) continue;
-				for (int ni=0;ni<loctrack[n]->Count();ni++) { //for every transcript in this next dataset
+				for (long int ni=0;ni<loctrack[n]->Count();ni++) { //for every transcript in this next dataset
 					GffObj* ni_t=loctrack[n]->Get(ni);
 					CTData* ni_d=(CTData*)ni_t->uptr;
 					if (ni_d->eqlist!=NULL && ni_d->eqlist==qi_d->eqlist) continue;
-					int ovlen=0;
+					long int ovlen=0;
 					if (transcriptMatch(*qi_t, *ni_t, ovlen, 0, cdsMatching)>0) {
 						CEqMatch m(ni_t, tMatchScore(ovlen, ni_t, qi_t));
 						eqmatches.Add(&m);
@@ -1781,23 +1781,23 @@ void findTMatches(GTrackLocus& loctrack, int qcount) {
 }
 
 
-int cmpTData_qset(const pointer* p1, const pointer* p2) {
+long int cmpTData_qset(const pointer* p1, const pointer* p2) {
  CTData* d1=(CTData*)(((GffObj*)p1)->uptr);
  CTData* d2=(CTData*)(((GffObj*)p2)->uptr);
  return (d1->qset - d2->qset);
  }
 
-void printITrack(FILE* ft, GList<GffObj>& mrnas, int qcount, int& cnum) {
-	for (int i=0;i<mrnas.Count();i++) {
+void printITrack(FILE* ft, GList<GffObj>& mrnas, long int qcount, long int& cnum) {
+	for (long int i=0;i<mrnas.Count();i++) {
 		GffObj& qt=*(mrnas[i]);
 		CTData* qtdata=(CTData*)qt.uptr;
-		int qfidx=qtdata->qset;
+		long int qfidx=qtdata->qset;
 		char ovlcode=qtdata->classcode;
 		CEqList* eqchain=qtdata->eqlist;
 		GffObj* ref=NULL; //related ref -- it doesn't have to be fully matching
 		//GffObj* eqref=NULL; //fully ichain-matching ref
 		//GffObj* tcons=NULL; //"consensus" (largest) transcript for a clique
-		//int tmaxcov=0;
+		//long int tmaxcov=0;
 		//eqchain.Add(&qt);
 		//eqref=qtdata->eqref;
 		if (qtdata->ovls.Count()>0 && qtdata->ovls[0]->mrna!=NULL) {
@@ -1809,14 +1809,14 @@ void printITrack(FILE* ft, GList<GffObj>& mrnas, int qcount, int& cnum) {
 			//if (tcons!=NULL) tmaxcov=tcons->covlen;
 		}
 		GffObj* tcons=mrnas[i];
-		int tmaxcov=tcons->covlen;
+		long int tmaxcov=tcons->covlen;
 		ovlcode=qtdata->getBestCode();
 
 		if (qtdata->eqhead) {//head of a equivalency chain
 			//check if all transcripts in this chain have the same ovlcode
 			//GffObj* tcons_bycode=tcons;
 			//bool ovlcode_change=false;
-			for (int k=0;k<qtdata->eqlist->Count();k++) {
+			for (long int k=0;k<qtdata->eqlist->Count();k++) {
 				GffObj* m=qtdata->eqlist->Get(k);
 				if (m->covlen>tmaxcov) {
 					tmaxcov=m->covlen;
@@ -1841,11 +1841,11 @@ void printITrack(FILE* ft, GList<GffObj>& mrnas, int qcount, int& cnum) {
 		GXConsensus* xtcons=NULL;
 		if (chainHead || noChain) {
 			cnum++;
-			int numexons=tcons->exons.Count();
-			if (ft!=NULL) fprintf(ft,"%s_%08d|%d|%d\t",cprefix,cnum, numexons, tcons->covlen);
+			long int numexons=tcons->exons.Count();
+			if (ft!=NULL) fprintf(ft,"%s_%08ld|%ld|%ld\t",cprefix,cnum, numexons, tcons->covlen);
 			GXLocus* xloc=qtdata->locus->xlocus;
 			if (xloc!=NULL) {
-				if (ft!=NULL) fprintf(ft, "XLOC_%06d\t",xloc->id);
+				if (ft!=NULL) fprintf(ft, "XLOC_%06ld\t",xloc->id);
 				if (numexons>1) {
 					//! only multi-exon mRNAs are counted for multi-transcript xloci !
 					xloc->num_mtcons++;
@@ -1855,8 +1855,8 @@ void printITrack(FILE* ft, GList<GffObj>& mrnas, int qcount, int& cnum) {
 			}
 			else {
 				//should NEVER happen!
-				int fidx=qtdata->qset;
-				GError("Error: no XLocus created for transcript %s (file %s) [%d, %d], on %s%c:%d-%d\n", qt.getID(),
+				long int fidx=qtdata->qset;
+				GError("Error: no XLocus created for transcript %s (file %s) [%ld, %ld], on %s%c:%ld-%ld\n", qt.getID(),
 						qryfiles[qtdata->locus->qfidx]->chars(), qtdata->locus->qfidx, fidx, qt.getGSeqName(), qt.strand, qt.start, qt.end);
 			}
 			xtcons=addXCons(xloc, ref, ovlcode, tcons, eqchain);
@@ -1869,34 +1869,34 @@ void printITrack(FILE* ft, GList<GffObj>& mrnas, int qcount, int& cnum) {
 			GffObj* m=mrnas[i];
 			CTData* mdata=(CTData*)m->uptr;
 
-			int lastpq=-1;
+			long int lastpq=-1;
 			eqchain->setUnique(false);
 			// sort eqchain by qry# so we can catch duplicate/redundant transfrags in the same qry set
 			eqchain->setSorted((GCompareProc*) cmpTData_qset);
 			xtcons->qcount=0; //should already be 0 for chain heads
 
-			for (int k=0;k<eqchain->Count();k++) {
+			for (long int k=0;k<eqchain->Count();k++) {
 				m=eqchain->Get(k);
 				mdata=(CTData*)m->uptr;
 				if (mdata->qset==lastpq) {
 					//when a qry file has duplicates/redundant transfrags
-					fprintf(ft,",%s|%s|%d|%8.6f|%8.6f|%8.6f|%d", getGeneID(m), m->getID(),
+					fprintf(ft,",%s|%s|%ld|%8.6f|%8.6f|%8.6f|%ld", getGeneID(m), m->getID(),
 							//iround(m->gscore/10),
 							m->exons.Count(),
 							mdata->FPKM, mdata->TPM, mdata->cov, m->covlen);
 					continue;
 				}
 				xtcons->qcount++;
-				for (int ptab=mdata->qset-lastpq;ptab>0;ptab--)
+				for (long int ptab=mdata->qset-lastpq;ptab>0;ptab--)
 					if (ptab>1) fprintf(ft,"\t-");
 					else fprintf(ft,"\t");
 				lastpq = mdata->qset;
-				fprintf(ft,"q%d:%s|%s|%d|%8.6f|%8.6f|%8.6f|%d", lastpq+1, getGeneID(m), m->getID(),
+				fprintf(ft,"q%ld:%s|%s|%ld|%8.6f|%8.6f|%8.6f|%ld", lastpq+1, getGeneID(m), m->getID(),
 						//iround(m->gscore/10),
 						m->exons.Count(),
 						mdata->FPKM, mdata->TPM, mdata->cov, m->covlen);
 			}
-			for (int ptab=qcount-lastpq-1;ptab>0;ptab--)
+			for (long int ptab=qcount-lastpq-1;ptab>0;ptab--)
 				fprintf(ft,"\t-");
 			fprintf(ft,"\n");
 			continue;
@@ -1908,31 +1908,31 @@ void printITrack(FILE* ft, GList<GffObj>& mrnas, int qcount, int& cnum) {
 
 		if (ref!=NULL) fprintf(ft,"%s|%s\t%c",getGeneID(ref), ref->getID(), ovlcode);
 		else fprintf(ft,"-\t%c",ovlcode);
-		for (int ptab=qfidx;ptab>=0;ptab--)
+		for (long int ptab=qfidx;ptab>=0;ptab--)
 			if (ptab>0) fprintf(ft,"\t-");
 			else fprintf(ft,"\t");
-		fprintf(ft,"q%d:%s|%s|%d|%8.6f|%8.6f|%8.6f|%d",qfidx+1, getGeneID(qt), qt.getID(),
+		fprintf(ft,"q%ld:%s|%s|%ld|%8.6f|%8.6f|%8.6f|%ld",qfidx+1, getGeneID(qt), qt.getID(),
 				//iround(qt.gscore/10),
 				qt.exons.Count(),
 				qtdata->FPKM, qtdata->TPM, qtdata->cov, qt.covlen);
-		for (int ptab=qcount-qfidx-1;ptab>0;ptab--)
+		for (long int ptab=qcount-qfidx-1;ptab>0;ptab--)
 			fprintf(ft,"\t-");
 		fprintf(ft,"\n");
 	} //for each transcript
 }
 
 
-void findTRMatch(GTrackLocus& loctrack, int qcount, GLocus& rloc) {
+void findTRMatch(GTrackLocus& loctrack, long int qcount, GLocus& rloc) {
 	//requires loctrack to be already populated with overlapping qloci by findTMatches()
 	// which also found (and tagged) all matching qry transcripts
-	for (int q=0;q<qcount;q++) { //for each qry dataset
+	for (long int q=0;q<qcount;q++) { //for each qry dataset
 		if (loctrack[q]==NULL) continue;
-		for (int qi=0;qi<loctrack[q]->Count();qi++) { // for each transcript in q dataset
+		for (long int qi=0;qi<loctrack[q]->Count();qi++) { // for each transcript in q dataset
 			//if (loctrack[q]->cl[qi]->exons.Count()<2) continue; //skip single-exon transcripts
 			GffObj& qt=*(loctrack[q]->Get(qi));
 			CTData* qtdata=(CTData*)qt.uptr;
 			GffObj* rmatch=NULL; //== ref match for this row
-			int rovlen=0;
+			long int rovlen=0;
 			//if (qtdata->eqnext!=NULL && ((qtdata->eqdata & EQHEAD_TAG)!=0)) {
 			if (qtdata->eqhead) {
 				//EQ chain head -- transfrag equivalency list starts here
@@ -1944,7 +1944,7 @@ void findTRMatch(GTrackLocus& loctrack, int qcount, GLocus& rloc) {
 				if (rmatch!=NULL) {
 					//assign the same refmatch to all
 					//FIXME: transitivity is NOT guaranteed for single-exon transcripts!
-					for (int k=0;k<qtdata->eqlist->Count();k++) {
+					for (long int k=0;k<qtdata->eqlist->Count();k++) {
 						GffObj* m=qtdata->eqlist->Get(k);
 						((CTData*)m->uptr)->addOvl('=',rmatch,rovlen);
 						continue;
@@ -1970,7 +1970,7 @@ void findTRMatch(GTrackLocus& loctrack, int qcount, GLocus& rloc) {
 }
 
 
-bool inPolyRun(char strand, GffObj& m, GList<GLocus>* rloci, int& rlocidx) {
+bool inPolyRun(char strand, GffObj& m, GList<GLocus>* rloci, long int& rlocidx) {
  //we are only here if there is no actual overlap between m and any locus in rloci
   if (rloci==NULL || rloci->Count()==0) return false; // || m.exons.Count()>1
   if (strand=='-') {
@@ -2011,8 +2011,8 @@ CTData* getBestOvl(GffObj& m) {
 void reclass_XStrand(GList<GffObj>& mrnas, GList<GLocus>* rloci) {
   //checking for relationship with ref transcripts on opposite strand
   if (rloci==NULL || rloci->Count()<1) return;
-  int j=0;//current rloci index
-  for (int i=0;i<mrnas.Count();i++) {
+  long int j=0;//current rloci index
+  for (long int i=0;i<mrnas.Count();i++) {
      GffObj& m=*mrnas[i];
      char ovlcode=((CTData*)m.uptr)->getBestCode();
      if (ovlcode>47 && strchr("=cjeo",ovlcode)!=NULL) continue;
@@ -2027,7 +2027,7 @@ void reclass_XStrand(GList<GffObj>& mrnas, GList<GLocus>* rloci) {
      //check if m has a fuzzy intron overlap -> 's' (shadow, mapped on the wrong strand)
      //  then if m is contained within an intron -> 'i'
      //  otherwise it's just a plain cross-strand overlap: 'x'
-     int jm=0;
+     long int jm=0;
      do { //while rloci overlap this transfrag (m)
        rloc=rloci->Get(j+jm);
        bool is_shadow=false;
@@ -2035,7 +2035,7 @@ void reclass_XStrand(GList<GffObj>& mrnas, GList<GLocus>* rloci) {
        bool is_intraintron=false;
        GffObj* iovl=NULL;
        if (rloc->introns.Count()>0) {
-           for (int n=0;n<rloc->introns.Count();n++) {
+           for (long int n=0;n<rloc->introns.Count();n++) {
               GISeg& rintron=rloc->introns[n];
               if (rintron.start>m.end) break;
               if (m.start>rintron.end) continue;
@@ -2046,7 +2046,7 @@ void reclass_XStrand(GList<GffObj>& mrnas, GList<GLocus>* rloci) {
                   continue;
                   }
               //check if any intron of m has a fuzz-match with rintron
-              for (int e=1;e<m.exons.Count();e++) {
+              for (long int e=1;e<m.exons.Count();e++) {
                  GSeg mintron(m.exons[e-1]->end+1,m.exons[e]->start-1);
                  if (rintron.coordMatch(&mintron,10)) {
                     is_shadow=true;
@@ -2063,12 +2063,12 @@ void reclass_XStrand(GList<GffObj>& mrnas, GList<GLocus>* rloci) {
        if (xcode) {
                // just plain overlap, find the overlapping mrna in rloc
                GffObj* maxovl=NULL;
-               int ovlen=0;
+               long int ovlen=0;
                GffObj* max_lovl=NULL; //max len ref transcript
                        // having no exon overlap but simply range overlap (interleaved exons)
-               for (int ri=0;ri<rloc->mrnas.Count();ri++) {
+               for (long int ri=0;ri<rloc->mrnas.Count();ri++) {
                   if (!m.overlap(*(rloc->mrnas[ri]))) continue;
-                  int o=m.exonOverlapLen(*(rloc->mrnas[ri]));
+                  long int o=m.exonOverlapLen(*(rloc->mrnas[ri]));
                   if (o>0) {
                      if (o>ovlen) {
                         ovlen=o;
@@ -2089,8 +2089,8 @@ void reclass_XStrand(GList<GffObj>& mrnas, GList<GLocus>* rloci) {
 }
 
 void reclass_mRNAs(char strand, GList<GffObj>& mrnas, GList<GLocus>* rloci, GFaSeqGet *faseq) {
-  int rlocidx=-1;
-  for (int i=0;i<mrnas.Count();i++) {
+  long int rlocidx=-1;
+  for (long int i=0;i<mrnas.Count();i++) {
     GffObj& m=*mrnas[i];
     char ovlcode=((CTData*)m.uptr)->getBestCode();
     //if (ovlcode=='u' || ovlcode=='i' || ovlcode==0) {
@@ -2101,11 +2101,11 @@ void reclass_mRNAs(char strand, GList<GffObj>& mrnas, GList<GLocus>* rloci, GFaS
          }
       else { //check for repeat content
          if (faseq!=NULL) {
-            int seqlen;
+            long int seqlen;
             char* seq=m.getSpliced(faseq, false, &seqlen);
             //get percentage of lowercase
-            int numlc=0;
-            for (int c=0;c<seqlen;c++) if (seq[c]>='a') numlc++;
+            long int numlc=0;
+            for (long int c=0;c<seqlen;c++) if (seq[c]>='a') numlc++;
             if (numlc > seqlen/2)
                ((CTData*)m.uptr)->addOvl('r', NULL, numlc);
             GFREE(seq);
@@ -2117,7 +2117,7 @@ void reclass_mRNAs(char strand, GList<GffObj>& mrnas, GList<GLocus>* rloci, GFaS
 }
 
 /* void reclassLoci(char strand, GList<GLocus>& qloci, GList<GLocus>* rloci, GFaSeqGet *faseq) {
-  for (int ql=0;ql<qloci.Count();ql++) {
+  for (long int ql=0;ql<qloci.Count();ql++) {
     reclass_mRNAs(strand, qloci[ql]->mrnas, rloci, faseq);
     //find closest upstream ref locus for this q locus
   } //for each locus
@@ -2125,8 +2125,8 @@ void reclass_mRNAs(char strand, GList<GffObj>& mrnas, GList<GLocus>* rloci, GFaS
 
 //for a single genomic sequence, all qry data and ref data is stored in gtrack
 //check for all 'u' transfrags if they are repeat ('r') or polymerase run 'p' or anything else
-void umrnaReclass(int qcount,  GSeqTrack& gtrack, FILE** ftr, GFaSeqGet* faseq=NULL) {
-    for (int q=0;q<qcount;q++) {
+void umrnaReclass(long int qcount,  GSeqTrack& gtrack, FILE** ftr, GFaSeqGet* faseq=NULL) {
+    for (long int q=0;q<qcount;q++) {
         if (gtrack.qdata[q]==NULL) continue; //no transcripts in this q dataset for this genomic seq
         //reclassLoci('+', gtrack.qdata[q]->loci_f, gtrack.rloci_f, faseq);
         //reclassLoci('-', gtrack.qdata[q]->loci_r, gtrack.rloci_r, faseq);
@@ -2138,7 +2138,7 @@ void umrnaReclass(int qcount,  GSeqTrack& gtrack, FILE** ftr, GFaSeqGet* faseq=N
         reclass_XStrand(gtrack.qdata[q]->mrnas_f, gtrack.rloci_r);
         reclass_XStrand(gtrack.qdata[q]->mrnas_r, gtrack.rloci_f);
         // print all tmap data here:
-        for (int i=0;i<gtrack.qdata[q]->tdata.Count();i++) {
+        for (long int i=0;i<gtrack.qdata[q]->tdata.Count();i++) {
             CTData* mdata=gtrack.qdata[q]->tdata[i];
             if (mdata->mrna==NULL) continue; //invalidated -- removed earlier
             //GLocus* rlocus=NULL;
@@ -2153,7 +2153,7 @@ void umrnaReclass(int qcount,  GSeqTrack& gtrack, FILE** ftr, GFaSeqGet* faseq=N
             if (tmapFiles) {
                 char ref_match_len[2048];
                 if (ref!=NULL) {
-                    sprintf(ref_match_len, "%d",ref->covlen);
+                    sprintf(ref_match_len, "%ld",ref->covlen);
                     fprintf(ftr[q],"%s\t%s\t",getGeneID(ref),ref->getID());
                     //rlocus=((CTData*)(ref->uptr))->locus;
                 }
@@ -2161,10 +2161,10 @@ void umrnaReclass(int qcount,  GSeqTrack& gtrack, FILE** ftr, GFaSeqGet* faseq=N
                     fprintf(ftr[q],"-\t-\t");
                     strcpy(ref_match_len, "-");
                 }
-                //fprintf(ftr[q],"%c\t%s\t%d\t%8.6f\t%8.6f\t%d\n", ovlcode, mdata->mrna->getID(),
+                //fprintf(ftr[q],"%c\t%s\t%ld\t%8.6f\t%8.6f\t%ld\n", ovlcode, mdata->mrna->getID(),
                 //    iround(mdata->mrna->gscore/10), mdata->FPKM, mdata->cov, mdata->mrna->covlen);
                 const char* mlocname = (mdata->locus!=NULL) ? mdata->locus->mrna_maxcov->getID() : mdata->mrna->getID();
-                fprintf(ftr[q],"%c\t%s\t%s\t%d\t%8.6f\t%8.6f\t%8.6f\t%d\t%s\t%s\n", mdata->classcode, getGeneID(mdata->mrna), mdata->mrna->getID(),
+                fprintf(ftr[q],"%c\t%s\t%s\t%ld\t%8.6f\t%8.6f\t%8.6f\t%ld\t%s\t%s\n", mdata->classcode, getGeneID(mdata->mrna), mdata->mrna->getID(),
                         //iround(mdata->mrna->gscore/10),
                 		mdata->mrna->exons.Count(),
 						mdata->FPKM, mdata->TPM, mdata->cov, mdata->mrna->covlen, mlocname, ref_match_len);
@@ -2173,7 +2173,7 @@ void umrnaReclass(int qcount,  GSeqTrack& gtrack, FILE** ftr, GFaSeqGet* faseq=N
     } //for each qdata
 }
 
-void buildXLoci(GTrackLocus& loctrack, int qcount, GSeqTrack& gtrack, char strand,
+void buildXLoci(GTrackLocus& loctrack, long int qcount, GSeqTrack& gtrack, char strand,
     GList<GXLocus>* retxloci=NULL) {
   GList<GXLocus>* dest_xloci=NULL;
   GList<GXLocus> tmpxloci(true,false,true); //local set of newly created xloci
@@ -2192,7 +2192,7 @@ void buildXLoci(GTrackLocus& loctrack, int qcount, GSeqTrack& gtrack, char stran
      xloci=dest_xloci;
      dest_xloci=NULL;
    }
- for (int q=-1;q<qcount;q++) {
+ for (long int q=-1;q<qcount;q++) {
    GList<GLocus>* wrkloci=NULL;
    if (q<0) {
       if (loctrack.rloci.Count()==0) continue;
@@ -2205,12 +2205,12 @@ void buildXLoci(GTrackLocus& loctrack, int qcount, GSeqTrack& gtrack, char stran
       wrkloci = &(loctrack[q]->qloci);
       }
 
-   for (int t=0;t<wrkloci->Count();t++) {
+   for (long int t=0;t<wrkloci->Count();t++) {
       GLocus* loc=wrkloci->Get(t);
-      int xfound=0; //count of parent xloci
+      long int xfound=0; //count of parent xloci
       if (loc->xlocus!=NULL) continue; //already assigned a superlocus
-      GArray<int> mrgxloci(true);
-      for (int xl=0;xl<xloci->Count();xl++) {
+      GArray<long int> mrgxloci(true);
+      for (long int xl=0;xl<xloci->Count();xl++) {
          GXLocus& xloc=*(xloci->Get(xl));
          if (xloc.start>loc->end) {
             if (xloc.start-loc->end > GFF_MAX_LOCUS) break;
@@ -2226,11 +2226,11 @@ void buildXLoci(GTrackLocus& loctrack, int qcount, GSeqTrack& gtrack, char stran
          xloci->Add(new GXLocus(loc));
          }
       else {
-         int il=mrgxloci[0];
+         long int il=mrgxloci[0];
          GXLocus& xloc=*(xloci->Get(il));
          if (xfound>1) {
-            for (int l=1;l<xfound;l++) {
-              int mlidx=mrgxloci[l]-l+1;
+            for (long int l=1;l<xfound;l++) {
+              long int mlidx=mrgxloci[l]-l+1;
               xloc.addMerge(*(xloci->Get(mlidx)));
               GXLocus* ldel=xloci->Get(mlidx);
               xloci->Delete(mlidx);
@@ -2252,7 +2252,7 @@ void buildXLoci(GTrackLocus& loctrack, int qcount, GSeqTrack& gtrack, char stran
 }
 
 void singleQData(GList<GLocus>& qloci, GList<GTrackLocus>& loctracks) {
- for (int i=0;i<qloci.Count();i++) {
+ for (long int i=0;i<qloci.Count();i++) {
   if (qloci[i]->t_ptr==NULL) {
     GTrackLocus* tloc=new GTrackLocus(numQryFiles);
     tloc->addQLocus(qloci[i],0);
@@ -2264,8 +2264,8 @@ void singleQData(GList<GLocus>& qloci, GList<GTrackLocus>& loctracks) {
 void recheckUmrnas(GSeqData* gseqdata, GList<GffObj>& mrnas,
      GList<GLocus>& loci, GList<GLocus>& nloci,  GList<GLocus>& oloci) {
  GList<GLocus> reassignedLocs(false,false);
- for (int u=0;u<gseqdata->umrnas.Count();u++) {
-   for (int l=0;l<oloci.Count();l++) {
+ for (long int u=0;u<gseqdata->umrnas.Count();u++) {
+   for (long int l=0;l<oloci.Count();l++) {
      if (gseqdata->umrnas[u]==NULL) break;
      if (gseqdata->umrnas[u]->end<oloci[l]->start) break; //try next umrna
      if (oloci[l]->end<gseqdata->umrnas[u]->start) continue; //try next locus
@@ -2275,14 +2275,14 @@ void recheckUmrnas(GSeqData* gseqdata, GList<GffObj>& mrnas,
        }
      //umrna overlaps locus region
      GffObj* umrna=gseqdata->umrnas[u];
-     for (int m=0;m<oloci[l]->mrnas.Count();m++) {
+     for (long int m=0;m<oloci[l]->mrnas.Count();m++) {
         if (oloci[l]->mrnas[m]->exonOverlap(umrna)) {
             gseqdata->umrnas.Forget(u);
             CTData* umdata=((CTData*)umrna->uptr);
             //must be in a Loci anyway
             if (umdata==NULL || umdata->locus==NULL)
                 GError("Error: no locus pointer for umrna %s!\n",umrna->getID());
-            for (int i=0;i<umdata->locus->mrnas.Count();i++) {
+            for (long int i=0;i<umdata->locus->mrnas.Count();i++) {
                GffObj* um=umdata->locus->mrnas[i];
                um->strand=oloci[l]->mrnas[m]->strand;
                }
@@ -2295,9 +2295,9 @@ void recheckUmrnas(GSeqData* gseqdata, GList<GffObj>& mrnas,
  if (reassignedLocs.Count()>0) {
    gseqdata->umrnas.Pack();
    gseqdata->nloci_u.setFreeItem(false);
-   for (int i=0;i<reassignedLocs.Count();i++) {
+   for (long int i=0;i<reassignedLocs.Count();i++) {
      GLocus* loc=reassignedLocs[i];
-     for (int m=0;m<loc->mrnas.Count();m++) {
+     for (long int m=0;m<loc->mrnas.Count();m++) {
         mrnas.Add(loc->mrnas[m]);
         }
      loci.Add(loc);
@@ -2312,12 +2312,12 @@ void recheckUmrnas(GSeqData* gseqdata, GList<GffObj>& mrnas,
 void umrnasXStrand(GList<GXLocus>& xloci, GSeqTrack& gtrack) {
   //try to assign a strand to unoriented transfrags due to overlaps
   //with oriented loci from other samples
- for (int x=0;x<xloci.Count();x++) {
+ for (long int x=0;x<xloci.Count();x++) {
    char newStrand=xloci[x]->strand;
    if (newStrand=='.') continue;
    if (xloci[x]->qloci.Count()==0) continue;
    //go through all qloci in this xlocus
-   for (int l = 0; l < xloci[x]->qloci.Count(); l++) {
+   for (long int l = 0; l < xloci[x]->qloci.Count(); l++) {
      char locstrand=xloci[x]->qloci[l]->mrna_maxcov->strand;
      if (locstrand=='.') {
         //this is a unoriented cluster which is now being assigned to xloci[x]->strand
@@ -2327,9 +2327,9 @@ void umrnasXStrand(GList<GXLocus>& xloci, GSeqTrack& gtrack) {
         //will be taken out of qtrackdata->umrnas,
         // but NOTE: their loci are still left in qtrackdata->nloci_u
         // and qtrackdata->loci_f/r are NOT updated
-        for (int i=0;i<qloc->mrnas.Count();i++) {
+        for (long int i=0;i<qloc->mrnas.Count();i++) {
            qloc->mrnas[i]->strand=newStrand; //assign new strand and move
-           int uidx=qtrackdata->umrnas.IndexOf(qloc->mrnas[i]);
+           long int uidx=qtrackdata->umrnas.IndexOf(qloc->mrnas[i]);
            if (uidx>=0) {
         	   qtrackdata->umrnas.Forget(uidx);
         	   qtrackdata->umrnas.Delete(uidx);
@@ -2346,7 +2346,7 @@ void umrnasXStrand(GList<GXLocus>& xloci, GSeqTrack& gtrack) {
 }
 
 //cluster loci across all datasets
-void xclusterLoci(int qcount, char strand, GSeqTrack& gtrack) {
+void xclusterLoci(long int qcount, char strand, GSeqTrack& gtrack) {
   //gtrack holds data for all input qry datasets for a chromosome/contig
   //cluster QLoci
   GList<GTrackLocus> loctracks(true,true,false);
@@ -2356,8 +2356,8 @@ void xclusterLoci(int qcount, char strand, GSeqTrack& gtrack) {
   //build xloci without references first
   //then add references only if they overlap an existing xloci
 
-  int nq=0;
-  for (int q=0;q<=qcount+1;q++) {
+  long int nq=0;
+  for (long int q=0;q<=qcount+1;q++) {
     bool refcheck=false;
     if (q==qcount) { // check the unoriented loci for each query file
        while (nq<qcount &&
@@ -2383,12 +2383,12 @@ void xclusterLoci(int qcount, char strand, GSeqTrack& gtrack) {
                       else wrkloci=&(gtrack.qdata[q]->loci_r);
          }
    // now do the all-vs-all clustering thing:
-   for (int t=0;t<wrkloci->Count();t++) {
+   for (long int t=0;t<wrkloci->Count();t++) {
       GLocus* loc=wrkloci->Get(t);
-      int xfound=0; //count of parent loctracks
+      long int xfound=0; //count of parent loctracks
       if (loc->t_ptr!=NULL) continue; //already assigned a loctrack
-      GArray<int> mrgloctracks(true);
-      for (int xl=0;xl<loctracks.Count();xl++) {
+      GArray<long int> mrgloctracks(true);
+      for (long int xl=0;xl<loctracks.Count();xl++) {
          GTrackLocus& trackloc=*loctracks[xl];
          if (trackloc.start>loc->end) break;
          if (loc->start>trackloc.end) continue;
@@ -2402,11 +2402,11 @@ void xclusterLoci(int qcount, char strand, GSeqTrack& gtrack) {
            loctracks.Add(new GTrackLocus(numQryFiles, loc));
          }
       else {
-         int il=mrgloctracks[0];
+         long int il=mrgloctracks[0];
          GTrackLocus& tloc=*(loctracks.Get(il));
          if (xfound>1) {
-           for (int l=1;l<xfound;l++) {
-             int mlidx=mrgloctracks[l]-l+1;
+           for (long int l=1;l<xfound;l++) {
+             long int mlidx=mrgloctracks[l]-l+1;
              tloc.addMerge(loctracks[mlidx], qcount, loc);
              loctracks.Delete(mlidx);
              }
@@ -2420,11 +2420,11 @@ void xclusterLoci(int qcount, char strand, GSeqTrack& gtrack) {
       }//for each wrklocus
      } //for each set of loci (q)
    //loctracks is now set with all x-clusters on this strand
- for (int i=0;i<loctracks.Count();i++) {
+ for (long int i=0;i<loctracks.Count();i++) {
    if (!loctracks[i]->hasQloci) continue; //we really don't care here about reference-only clusters
    GTrackLocus& loctrack=*loctracks[i];
    findTMatches(loctrack, qcount); //find matching transfrags in this xcluster
-   for (int rl=0; rl < loctrack.rloci.Count(); rl++) {
+   for (long int rl=0; rl < loctrack.rloci.Count(); rl++) {
       findTRMatch(loctrack, qcount, *(loctrack.rloci[rl]));
       //find matching reference annotation for this xcluster and assign class codes to transfrags
    }
@@ -2433,7 +2433,7 @@ void xclusterLoci(int qcount, char strand, GSeqTrack& gtrack) {
    //the newly created xloci are in xloci
    umrnasXStrand(xloci, gtrack);
    //also merge these xloci into the global list of xloci
-   for (int l=0; l < xloci.Count(); l++) {
+   for (long int l=0; l < xloci.Count(); l++) {
        if (xloci[l]->strand=='+') {
            gtrack.xloci_f.Add(xloci[l]);
            }
@@ -2446,16 +2446,16 @@ void xclusterLoci(int qcount, char strand, GSeqTrack& gtrack) {
 }
 
 //writing .refmap file
-void printRefMap(FILE** frs, int qcount, GList<GLocus>* rloci) {
+void printRefMap(FILE** frs, long int qcount, GList<GLocus>* rloci) {
   if (rloci==NULL) return;
 
-  for (int l=0;l<rloci->Count(); l++) {
-    for (int r=0;r<rloci->Get(l)->mrnas.Count(); r++) {
+  for (long int l=0;l<rloci->Count(); l++) {
+    for (long int r=0;r<rloci->Get(l)->mrnas.Count(); r++) {
       GffObj& ref = *(rloci->Get(l)->mrnas[r]);
       CTData* refdata = ((CTData*)ref.uptr);
       GStr* clist = new GStr[qcount];
       GStr* eqlist = new GStr[qcount];
-      for (int i = 0; i<refdata->ovls.Count(); i++) {
+      for (long int i = 0; i<refdata->ovls.Count(); i++) {
         GffObj* m=refdata->ovls[i]->mrna;
         char ovlcode=refdata->ovls[i]->code;
         if (m==NULL) {
@@ -2463,7 +2463,7 @@ void printRefMap(FILE** frs, int qcount, GList<GLocus>* rloci) {
                ref.getID(), refdata->ovls[i]->code);
           continue;
         }
-        int qfidx = ((CTData*)m->uptr)->qset;
+        long int qfidx = ((CTData*)m->uptr)->qset;
         if (ovlcode == '=') {
           eqlist[qfidx].append(getGeneID(m));
           eqlist[qfidx].append('|');
@@ -2477,7 +2477,7 @@ void printRefMap(FILE** frs, int qcount, GList<GLocus>* rloci) {
           clist[qfidx].append(',');
         }
       }//for each reference overlap
-      for (int q=0;q<qcount;q++) {
+      for (long int q=0;q<qcount;q++) {
         if (!eqlist[q].is_empty()) {
           eqlist[q].trimR(',');
           fprintf(frs[q],"%s\t%s\t=\t%s\n", getGeneNameID(ref), ref.getID(),eqlist[q].chars());
@@ -2493,12 +2493,12 @@ void printRefMap(FILE** frs, int qcount, GList<GLocus>* rloci) {
   }//ref locus loop
 }
 
-void trackGData(int qcount, GList<GSeqTrack>& gtracks, GStr& fbasename, FILE** ftr, FILE** frs) {
+void trackGData(long int qcount, GList<GSeqTrack>& gtracks, GStr& fbasename, FILE** ftr, FILE** frs) {
   FILE* f_ltrack=NULL;
   FILE* f_itrack=NULL;
   FILE* f_ctrack=NULL;
   FILE* f_xloci=NULL;
-  int cnum=0; //consensus numbering for printITrack()
+  long int cnum=0; //consensus numbering for printITrack()
   GStr s=fbasename;
   //if (qcount>1 || generic_GFF) { //doesn't make much sense for only 1 query file
     s.append(".tracking");
@@ -2518,7 +2518,7 @@ void trackGData(int qcount, GList<GSeqTrack>& gtracks, GStr& fbasename, FILE** f
   s.append(".loci");
   f_xloci=fopen(s.chars(),"w");
   if (f_xloci==NULL) GError("Error creating file %s !\n",s.chars());
-  for (int g=0;g<gtracks.Count();g++) { //for each genomic sequence
+  for (long int g=0;g<gtracks.Count();g++) { //for each genomic sequence
     GSeqTrack& gseqtrack=*gtracks[g];
 
     xclusterLoci(qcount,  '+', gseqtrack);
@@ -2537,7 +2537,7 @@ void trackGData(int qcount, GList<GSeqTrack>& gtracks, GStr& fbasename, FILE** f
 
     // print transcript tracking (ichain_tracking)
     //if (qcount>1)
-    for (int q=0;q<qcount;q++) {
+    for (long int q=0;q<qcount;q++) {
          if (gseqtrack.qdata[q]==NULL) continue;
          printITrack(f_itrack, gseqtrack.qdata[q]->mrnas_f, qcount, cnum);
          printITrack(f_itrack, gseqtrack.qdata[q]->mrnas_r, qcount, cnum);
@@ -2556,7 +2556,7 @@ void trackGData(int qcount, GList<GSeqTrack>& gtracks, GStr& fbasename, FILE** f
     delete faseq;
     }
   if (tmapFiles) {
-   for (int q=0;q<qcount;q++) {
+   for (long int q=0;q<qcount;q++) {
         fclose(ftr[q]);
         if (haveRefs) fclose(frs[q]);
         }

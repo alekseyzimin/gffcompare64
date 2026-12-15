@@ -2,7 +2,7 @@
 #include "GArgs.h"
 #include <ctype.h>
 
-GArgs::GArgs(int argc, char* argv[], const char* format, bool nodigitopts) {
+GArgs::GArgs(long int argc, char* argv[], const char* format, bool nodigitopts) {
    /* format can be:
       <string>{;|=} e.g. disable-test;PID=S= for --disable-test PID=50 (or --PID 50) S=3.5 etc.
       <letter>[:]  e.g. p:hT  for -p testing (or -ptesting) -h -T
@@ -19,15 +19,15 @@ args=NULL;
 fmt=NULL;
 _argc=argc;
 _argv=argv;
-int fmtlen=strlen(format);
+long int fmtlen=strlen(format);
 //---- first parse the format string
 while (fstr-format < fmtlen ) {
-  int l=strcspn(fstr, ";=:");
+  long int l=strcspn(fstr, ";=:");
   if (fstr[l]==0) { //end of string reached
       //all previous chars are just switches:
        GREALLOC(fmt, (fmtcount+l)*sizeof(fmtdef));
        //store each switch
-       for (int i=0; i<l;i++) { 
+       for (long int i=0; i<l;i++) { 
          fmt[fmtcount+i].longopt=NULL;
          fmt[fmtcount+i].opt=fstr[i];
          fmt[fmtcount+i].req_value = false;
@@ -41,7 +41,7 @@ while (fstr-format < fmtlen ) {
          //fstr[l-1] is an argument, but all the previous are just switches
          GREALLOC(fmt, (fmtcount+l)*sizeof(fmtdef));
          //store each switch AND the option
-         for (int i=0; i<l;i++) { 
+         for (long int i=0; i<l;i++) { 
            fmt[fmtcount+i].longopt=NULL; //one char length
            fmt[fmtcount+i].opt=fstr[i];
            fmt[fmtcount+i].req_value = (i==l-1);
@@ -65,16 +65,16 @@ while (fstr-format < fmtlen ) {
  }
 
 void dbg_dequote(char* &p) {
-   int alen=strlen(p);
+   long int alen=strlen(p);
    if (alen>1 && p[0]=='\'' && p[alen-1]=='\'') {
 	 p++;
 	 p[alen-2 ]='\0';
    }
 }
 
-int GArgs::parseArgs(bool nodigitopts) {
-  int p=1; //skip program name
-  int f=0;
+long int GArgs::parseArgs(bool nodigitopts) {
+  long int p=1; //skip program name
+  long int f=0;
   while (p<_argc) {
    // silly patch for annnoying MacOS gdb/eclipse issues:
    #if defined(__APPLE__) && defined(DEBUG)
@@ -83,7 +83,7 @@ int GArgs::parseArgs(bool nodigitopts) {
    //--
    if (_argv[p][0]=='-' && (_argv[p][1]==0 || _argv[p][1]!='-')) { 
      //single-dash argument
-     int cpos=1;
+     long int cpos=1;
      char c=_argv[p][cpos];
      if (c==0 || (nodigitopts && isdigit(c)) || 
             (c=='.' && isdigit(_argv[p][cpos+1]))) { 
@@ -239,12 +239,12 @@ void GArgs::printError(const char* usage, bool exitProgram) {
 
 void GArgs::printCmdLine(FILE* fout) {
  if (_argv==NULL) return;
- for (int i=0;i<_argc;i++) {
+ for (long int i=0;i<_argc;i++) {
    fprintf(fout, "%s%c", _argv[i], (i==_argc-1)?'\n':' ');
    }
 }
 
-GArgs::GArgs(int argc, char* argv[], const GArgsDef fmtrecs[], bool nodigitopts) {
+GArgs::GArgs(long int argc, char* argv[], const GArgsDef fmtrecs[], bool nodigitopts) {
  fmtcount=0;
  count=0;
  nonOptCount=0;
@@ -264,7 +264,7 @@ GArgs::GArgs(int argc, char* argv[], const GArgsDef fmtrecs[], bool nodigitopts)
      frec=&(fmtrecs[fmtcount]);
      }
  GCALLOC(fmt, fmtcount*sizeof(fmtdef));
- for (int i=0;i<fmtcount;i++) {
+ for (long int i=0;i<fmtcount;i++) {
    fmt[i].longopt=Gstrdup(fmtrecs[i].longopt); //do we need to use Gstrdup here?
    fmt[i].opt=fmtrecs[i].opt;
    fmt[i].req_value=fmtrecs[i].req_value;
@@ -275,7 +275,7 @@ GArgs::GArgs(int argc, char* argv[], const GArgsDef fmtrecs[], bool nodigitopts)
 
 
 GArgs::~GArgs() {
- int i;
+ long int i;
  for (i=0; i<fmtcount; i++)
     GFREE(fmt[i].longopt);
  GFREE(fmt);
@@ -286,15 +286,15 @@ GArgs::~GArgs() {
  GFREE(args);
 }
 
-int GArgs::validShortOpt(char o) {
- for (int i=0; i<fmtcount; i++) 
+long int GArgs::validShortOpt(char o) {
+ for (long int i=0; i<fmtcount; i++) 
   if (fmt[i].opt==o) return i;
  return -1; 
 }
 
-int GArgs::validLongOpt(char* o, char* to) {
+long int GArgs::validLongOpt(char* o, char* to) {
  char* pstr=Gstrdup(o,to);
- for (int i=0; i<fmtcount; i++) {
+ for (long int i=0; i<fmtcount; i++) {
   if (fmt[i].longopt && strcmp(fmt[i].longopt, pstr)==0) {
        GFREE(pstr);
        return i;
@@ -304,14 +304,14 @@ int GArgs::validLongOpt(char* o, char* to) {
  return -1;
 }
 
-int GArgs::validOpt(int code) {
- for (int i=0; i<fmtcount; i++) 
+long int GArgs::validOpt(long int code) {
+ for (long int i=0; i<fmtcount; i++) 
    if (fmt[i].code==code) return i;
  return -1;
 }
 
 
-int GArgs::isError() { // returns the offending argv position or 0 if no error
+long int GArgs::isError() { // returns the offending argv position or 0 if no error
  return errarg;
  }
 
@@ -321,35 +321,35 @@ char* GArgs::getOpt(const char* o) { /* retrieve the value for option o
                      !=NULL    if boolean option was given
                      opt.value if value option was given
                      */
- for (int i=0; i<count; i++) 
+ for (long int i=0; i<count; i++) 
   if (args[i].opt!=NULL && strcmp(args[i].opt, o)==0) 
            return args[i].value;
  return NULL;
 }
 
 char* GArgs::getOpt(const char o) {
- for (int i=0; i<count; i++) 
+ for (long int i=0; i<count; i++) 
   if (args[i].opt!=NULL && args[i].opt[0]==o && args[i].opt[1]=='\0') 
       return args[i].value;
  return NULL;
 }
 
-char* GArgs::getOpt(int c) {
- for (int i=0; i<count; i++) 
+char* GArgs::getOpt(long int c) {
+ for (long int i=0; i<count; i++) 
   if (args[i].fmti>=0 && fmt[args[i].fmti].code==c)
       return args[i].value;
  return NULL;
 }
 
-char* GArgs::getOptName(int c) {
- for (int i=0; i<count; i++) 
+char* GArgs::getOptName(long int c) {
+ for (long int i=0; i<count; i++) 
   if (args[i].fmti>=0 && fmt[args[i].fmti].code==c)
       return args[i].opt;
  return NULL;
 }
 
 
-int GArgs::startNonOpt(){ //reset iteration through non-option arguments
+long int GArgs::startNonOpt(){ //reset iteration through non-option arguments
    //returns the number of non-option arguments
 nonOptPos=0;
 return nonOptCount;   
@@ -358,7 +358,7 @@ return nonOptCount;
    
 char* GArgs::nextNonOpt() { //get the next non-dashed argument
                //or NULL if no more 
-for (int i=nonOptPos;i<count;i++)
+for (long int i=nonOptPos;i<count;i++)
  if (args[i].opt==NULL) {
       nonOptPos=i+1;
       return args[i].value;
@@ -366,7 +366,7 @@ for (int i=nonOptPos;i<count;i++)
 return NULL;
 }
 
-int GArgs::startOpt(){ //reset iteration through option arguments
+long int GArgs::startOpt(){ //reset iteration through option arguments
    //returns the number of option arguments
 optPos=0;
 return count-nonOptCount;
@@ -375,7 +375,7 @@ return count-nonOptCount;
    
 char* GArgs::nextOpt() { //get the next non-dashed argument
                //or NULL if no more 
-for (int i=optPos;i<count;i++)
+for (long int i=optPos;i<count;i++)
  if (args[i].opt!=NULL) {
       optPos=i+1;
       return args[i].opt;
@@ -383,9 +383,9 @@ for (int i=optPos;i<count;i++)
 return NULL;
 }
 
-int GArgs::nextCode() { //get the next non-dashed argument
+long int GArgs::nextCode() { //get the next non-dashed argument
                //or NULL if no more 
-for (int i=optPos;i<count;i++)
+for (long int i=optPos;i<count;i++)
  if (args[i].opt!=NULL && args[i].fmti>=0) {
       optPos=i+1;
       return fmt[args[i].fmti].code;

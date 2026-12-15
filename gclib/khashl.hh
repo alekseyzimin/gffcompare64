@@ -70,7 +70,7 @@ public:
 		}
 		return !__kh_used(used, i)? nb : i;
 	}
-	int resize(khint_t new_nb) {
+	long int resize(khint_t new_nb) {
 		uint32_t *new_used = 0;
 		khint_t j = 0, x = new_nb, nb, new_bits, new_mask;
 		while ((x >>= khint_t(1)) != 0) ++j;
@@ -79,8 +79,8 @@ public:
 		new_nb = khint_t(1) << new_bits;
 		if (count > (new_nb>>1) + (new_nb>>2)) return 0; // requested size is too small
 		new_used = (uint32_t*)std::malloc(__kh_fsize(new_nb) * sizeof(uint32_t));
-		if (!new_used) return -1; /* not enough memory */
 		memset(new_used, 0, __kh_fsize(new_nb) * sizeof(uint32_t));
+		if (!new_used) return -1; /* not enough memory */
 		nb = n_buckets();
 		if (nb < new_nb) { /* expand */
 			T *new_keys = (T*)std::realloc(keys, new_nb * sizeof(T));
@@ -112,9 +112,9 @@ public:
 		used = new_used, bits = new_bits;
 		return 0;
 	}
-	khint_t put(const T &key, int *absent_ = 0) {
+	khint_t put(const T &key, long int *absent_ = 0) {
 		khint_t nb, i, last, mask;
-		int absent = -1;
+		long int absent = -1;
 		nb = n_buckets();
 		if (count >= (nb>>1) + (nb>>2)) { // rehashing
 			if (resize(nb + khint_t(1)) < 0) {
@@ -137,7 +137,7 @@ public:
 		if (absent_) *absent_ = absent;
 		return i;
 	}
-	int del(khint_t i) {
+	long int del(khint_t i) {
 		khint_t j = i, k, mask, nb = n_buckets();
 		if (keys == 0 || i >= nb) return 0;
 		mask = nb - khint_t(1);
@@ -180,7 +180,7 @@ public:
 		bucket_t t = { key, VType() };
 		return hashset_t::get(t);
 	}
-	khint_t put(const KType &key, int *absent) {
+	khint_t put(const KType &key, long int *absent) {
 		bucket_t t = { key, VType() };
 		return hashset_t::put(t, absent);
 	}
@@ -217,7 +217,7 @@ public:
 		bucket_t t = { key, Hash()(key) };
 		return hashset_t::get(t);
 	}
-	khint_t put(const KType &key, int *absent) {
+	khint_t put(const KType &key, long int *absent) {
 		bucket_t t = { key, Hash()(key) };
 		return hashset_t::put(t, absent);
 	}
@@ -244,7 +244,7 @@ public:
 		bucket_t t = { key, VType(), Hash()(key) };
 		return hashset_t::get(t);
 	}
-	khint_t put(const KType &key, int *absent) {
+	khint_t put(const KType &key, long int *absent) {
 		bucket_t t = { key, VType(), Hash()(key) };
 		return hashset_t::put(t, absent);
 	}

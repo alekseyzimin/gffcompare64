@@ -9,7 +9,7 @@ Sortable collection of pointers to objects
 #include "GBase.h"
 #include <algorithm>
 
-#define GVEC_INDEX_ERR "GVec error: invalid index: %d\n"
+#define GVEC_INDEX_ERR "GVec error: invalid index: %ld\n"
  #if defined(NDEBUG) || defined(NODEBUG) || defined(_NDEBUG) || defined(NO_DEBUG)
  #define TEST_INDEX(x)
 #else
@@ -17,14 +17,14 @@ Sortable collection of pointers to objects
  if (x<0 || x>=fCount) GError(GVEC_INDEX_ERR, x)
 #endif
 
-#define GVEC_CAPACITY_ERR "GVec error: invalid capacity: %d\n"
-#define GVEC_COUNT_ERR "GVec error: invalid count: %d\n"
+#define GVEC_CAPACITY_ERR "GVec error: invalid capacity: %ld\n"
+#define GVEC_COUNT_ERR "GVec error: invalid count: %ld\n"
 
 #define MAXLISTSIZE INT_MAX-1
 
 #define FREEDATA (fFreeProc!=NULL)
 
-template <class OBJ> int DefLTCompareProc(pointer p1, pointer p2) {
+template <class OBJ> long int DefLTCompareProc(pointer p1, pointer p2) {
  OBJ& o1 = *((OBJ*) p1);
  OBJ& o2 = *((OBJ*) p2);
  if (o1 < o2) return -1;
@@ -36,44 +36,44 @@ template <class OBJ> int DefLTCompareProc(pointer p1, pointer p2) {
 template <class OBJ> class GVec {
   protected:
     OBJ* fArray;
-    int fCount;
-    int fCapacity;
-    void qSort(int L, int R, GCompareProc* cmpFunc);
+    long int fCount;
+    long int fCapacity;
+    void qSort(long int L, long int R, GCompareProc* cmpFunc);
   public:
-    GVec(int init_capacity=2);
-    GVec(int init_count, const OBJ init_val);
-    GVec(int init_count, OBJ* init_val, bool delete_initval=true); //convenience constructor for complex vectors
+    GVec(long int init_capacity=2);
+    GVec(long int init_count, const OBJ init_val);
+    GVec(long int init_count, OBJ* init_val, bool delete_initval=true); //convenience constructor for complex vectors
     GVec(const GVec<OBJ>& array); //copy constructor
     GVec(GVec<OBJ>&& array); //move constructor
     GVec<OBJ>& operator=(const GVec<OBJ>& array); //copy operator
     GVec<OBJ>& operator=(GVec<OBJ>&& array); //move operator
     virtual ~GVec();
-    void Insert(int idx, OBJ item) { Insert(idx, &item); }
-    void Insert(int idx, OBJ* item);
-    void idxInsert(int idx, OBJ& item) { Insert(idx, &item); }
+    void Insert(long int idx, OBJ item) { Insert(idx, &item); }
+    void Insert(long int idx, OBJ* item);
+    void idxInsert(long int idx, OBJ& item) { Insert(idx, &item); }
     void Grow();
-    void Grow(int newCap);
-    void Grow(int idx, OBJ& item); //grow and add/insert item copy
+    void Grow(long int newCap);
+    void Grow(long int idx, OBJ& item); //grow and add/insert item copy
     void Reverse(); //WARNING: will break the sort order if SORTED!
-    int Add(OBJ* item); // simply append to the end of fArray, reallocating as needed
-    int Add(OBJ& item) { return Add(&item); }
-    int cAdd(OBJ item) { return Add(&item); } //all these will CREATE a new OBJ and COPY to it
+    long int Add(OBJ* item); // simply append to the end of fArray, reallocating as needed
+    long int Add(OBJ& item) { return Add(&item); }
+    long int cAdd(OBJ item) { return Add(&item); } //all these will CREATE a new OBJ and COPY to it
     //                   // using OBJ copy operator=
     // -- stack/queue usage:
-    //int Push(OBJ& item) { return Add(&item); }
-    int Push(OBJ& item) { return Add(&item); }
-    int cPush(OBJ item) { return Add(&item); }
+    //long int Push(OBJ& item) { return Add(&item); }
+    long int Push(OBJ& item) { return Add(&item); }
+    long int cPush(OBJ item) { return Add(&item); }
     OBJ Pop();// Stack use; removes and returns a copy of the last item
     OBJ Shift(); //Queue use: removes and returns a copy of the first item
-    void Shift(int idx); //Queue use: removes first idx elements from array
+    void Shift(long int idx); //Queue use: removes first idx elements from array
 
     void Add(GVec<OBJ>& list); //append copies of all items from another list
 
-    OBJ& Get(int idx) {
+    OBJ& Get(long int idx) {
           TEST_INDEX(idx);
           return fArray[idx];
           }
-    inline OBJ& operator[](int i) {
+    inline OBJ& operator[](long int i) {
           TEST_INDEX(i);
           return fArray[i];
           }
@@ -86,14 +86,14 @@ template <class OBJ> class GVec {
          return fArray[0];
          }
     void Clear();
-    void Delete(int index); //delete item at index
-    void Delete(int index, int delcount); //delete delcount items starting at index
-    void Replace(int idx, OBJ& item); //Put, use operator= to copy
-    void Exchange(int idx1, int idx2);
-    void Swap(int idx1, int idx2)  { Exchange(idx1, idx2); }
-    int  Capacity() { return fCapacity; }
+    void Delete(long int index); //delete item at index
+    void Delete(long int index, long int delcount); //delete delcount items starting at index
+    void Replace(long int idx, OBJ& item); //Put, use operator= to copy
+    void Exchange(long int idx1, long int idx2);
+    void Swap(long int idx1, long int idx2)  { Exchange(idx1, idx2); }
+    long int  Capacity() { return fCapacity; }
     //this will reject identical items in sorted lists only!
-    inline void setCapacity(int NewCapacity) {
+    inline void setCapacity(long int NewCapacity) {
       if (NewCapacity < fCount || NewCapacity > MAXLISTSIZE)
           GError(GVEC_CAPACITY_ERR, NewCapacity);
        //error: NewCapacity MUST be > fCount
@@ -116,7 +116,7 @@ template <class OBJ> class GVec {
       }
    }
     /*
-    void insertGrow(int NewCapacity, int idx, OBJ& item) {
+    void insertGrow(long int NewCapacity, long int idx, OBJ& item) {
         OBJ* newList=new OBJ[NewCapacity];
         // operator= required!
         std::move(& fArray[0], & fArray[idx], & newList[0]);
@@ -132,26 +132,26 @@ template <class OBJ> class GVec {
 
     template <typename T=OBJ>
          typename std::enable_if< std::is_trivial<T>::value, void>::type
-      topOff(int NewCount) {
+      topOff(long int NewCount) {
         memset(fArray+fCount, 0, (NewCount-fCount)*sizeof(OBJ));
     }
 
     template <typename T=OBJ>
              typename std::enable_if< !std::is_trivial<T>::value, void>::type
-      topOff(int NewCount) {
+      topOff(long int NewCount) {
     	OBJ v;
     	if (NewCount>fCount)
-    	 	for (int i=fCount;i<NewCount;i++)
+    	 	for (long int i=fCount;i<NewCount;i++)
     	   	  fArray[i]=v;
     }
 
-    int  Count() { return fCount; }
-    void setCount(int NewCount);         // will trim or expand the array as needed
-    void setCount(int NewCount, OBJ v);
-    void Resize(int NewCount) { setCount(NewCount); }
-    void Resize(int NewCount, OBJ v) { setCount(NewCount, v); }
+    long int  Count() { return fCount; }
+    void setCount(long int NewCount);         // will trim or expand the array as needed
+    void setCount(long int NewCount, OBJ v);
+    void Resize(long int NewCount) { setCount(NewCount); }
+    void Resize(long int NewCount, OBJ v) { setCount(NewCount, v); }
 
-    //void Move(int curidx, int newidx);
+    //void Move(long int curidx, long int newidx);
     bool isEmpty() { return fCount==0; }
     bool notEmpty() { return fCount>0; }
 
@@ -164,36 +164,36 @@ template <class OBJ> class GVec {
 template <class OBJ> class GPVec {
   protected:
     OBJ* *fList; //pointer to an array of pointers to objects
-    int fCount; //total number of entries in list
-    int fCapacity; //current allocated size
+    long int fCount; //total number of entries in list
+    long int fCapacity; //current allocated size
     GFreeProc* fFreeProc; //useful for deleting objects
     //---
     void Expand();
     void Grow();
-    void Grow(int idx, OBJ* item);
-    void qSort(int L, int R, GCompareProc* cmpFunc);
+    void Grow(long int idx, OBJ* item);
+    void qSort(long int L, long int R, GCompareProc* cmpFunc);
   public:
     static void DefaultFreeProc(pointer item) {
       delete (OBJ*)item;
     }
     virtual ~GPVec();
-    GPVec(int init_capacity=2, bool free_elements=true); //also the default constructor
+    GPVec(long int init_capacity=2, bool free_elements=true); //also the default constructor
     GPVec(bool free_elements);
     GPVec(const GPVec<OBJ>& list); //copy constructor
     GPVec(GPVec<OBJ>&& list); //move construstor
     GPVec(GPVec<OBJ>* list); //similar to a copy constructor
     GPVec<OBJ>& operator=(const GPVec<OBJ>& list);
     GPVec<OBJ>& operator=(GPVec<OBJ>&& list);//move operator
-    inline OBJ* Get(int i) {
+    inline OBJ* Get(long int i) {
     	TEST_INDEX(i);
         return fList[i];
     }
-     //OBJ* operator[](int i) { return this->Get(i); }
-    inline OBJ*& operator[](int i) {
+     //OBJ* operator[](long int i) { return this->Get(i); }
+    inline OBJ*& operator[](long int i) {
     	 TEST_INDEX(i); return fList[i];
     }
     void Reverse(); //reverse pointer array; WARNING: will break(reverse) the sort order if sorted!
-    void freeItem(int idx); //calls fFreeProc (or DefaultFreeProc) on fList[idx] and sets NULL there, doesn't pack!
+    void freeItem(long int idx); //calls fFreeProc (or DefaultFreeProc) on fList[idx] and sets NULL there, doesn't pack!
                       //it will free even if fFreeProc is NULL!
     void setFreeItem(GFreeProc *freeProc) { fFreeProc=freeProc; }
     void setFreeItem(bool doFree) {
@@ -201,39 +201,39 @@ template <class OBJ> class GPVec {
              else  fFreeProc=NULL;
        }
     // -- stack usage:
-    int Push(OBJ* item) { return Add(item); }
+    long int Push(OBJ* item) { return Add(item); }
     OBJ* Pop();// Stack use; removes and returns last item,but does NOT FREE it
     OBJ* Shift(); //Queue use: removes and returns first item, but does NOT FREE it
     void deallocate_item(OBJ*& item); //forcefully call fFreeProc or delete on item
     void Clear();
-    void Exchange(int idx1, int idx2);
-    void Swap(int idx1, int idx2)  { Exchange(idx1, idx2); }
+    void Exchange(long int idx1, long int idx2);
+    void Swap(long int idx1, long int idx2)  { Exchange(idx1, idx2); }
     OBJ* First() { return (fCount>0)?fList[0]:nullptr; }
     OBJ* Last()  { return (fCount>0)?fList[fCount-1]:nullptr;}
     bool isEmpty() { return fCount==0; }
     bool notEmpty() { return fCount>0; }
-    int Capacity() { return fCapacity; }
-    int Count()   { return fCount; }
-    void setCapacity(int NewCapacity);
-    void setCount(int NewCount); //the same as setCapacity() but the new item range is filled with NULLs
-    int Add(OBJ* item); //simply append the pointer copy
+    long int Capacity() { return fCapacity; }
+    long int Count()   { return fCount; }
+    void setCapacity(long int NewCapacity);
+    void setCount(long int NewCount); //the same as setCapacity() but the new item range is filled with NULLs
+    long int Add(OBJ* item); //simply append the pointer copy
     void Add(GPVec<OBJ>& list); //add all pointers from another list
     void addNew(GPVec<OBJ>& list); //add new OBJ copies of items in another list
-    void Insert(int idx, OBJ* item);
-    void Move(int curidx, int newidx);
-    void Put(int idx, OBJ* item);
+    void Insert(long int idx, OBJ* item);
+    void Move(long int curidx, long int newidx);
+    void Put(long int idx, OBJ* item);
     void Pack();
-    void Delete(int index); //also frees the item if fFreeProc!=NULL, and shifts the successor items
-    void Forget(int idx); //simply places a NULL at fList[idx], nothing else
-    int RemovePtr(pointer item); //always use linear search to find the pointer! calls Delete() if found
-    int IndexOf(pointer item); //a linear search for pointer address!
+    void Delete(long int index); //also frees the item if fFreeProc!=NULL, and shifts the successor items
+    void Forget(long int idx); //simply places a NULL at fList[idx], nothing else
+    long int RemovePtr(pointer item); //always use linear search to find the pointer! calls Delete() if found
+    long int IndexOf(pointer item); //a linear search for pointer address!
     void Sort(GCompareProc* cmpFunc);
     void Sort();
  };
 
 //-------------------- TEMPLATE IMPLEMENTATION-------------------------------
 
-template <class OBJ> GVec<OBJ>::GVec(int init_capacity) {
+template <class OBJ> GVec<OBJ>::GVec(long int init_capacity) {
   fCount=0;
   fCapacity=0;
   fArray=nullptr;
@@ -242,23 +242,23 @@ template <class OBJ> GVec<OBJ>::GVec(int init_capacity) {
 }
 
 
-template <class OBJ> GVec<OBJ>::GVec(int init_count, const OBJ init_val) {
+template <class OBJ> GVec<OBJ>::GVec(long int init_count, const OBJ init_val) {
   fCount=0;
   fCapacity=0;
   fArray=nullptr;
   setCapacity(init_count);
   fCount = init_count;
-  for (int i=0;i<fCount;i++)
+  for (long int i=0;i<fCount;i++)
     fArray[i]=init_val;
 }
 
-template <class OBJ> GVec<OBJ>::GVec(int init_count, OBJ* init_val, bool delete_initval) {
+template <class OBJ> GVec<OBJ>::GVec(long int init_count, OBJ* init_val, bool delete_initval) {
 	  fCount=0;
 	  fCapacity=0;
 	  fArray=nullptr;
 	  setCapacity(init_count);
 	  fCount = init_count;
-	  for (int i=0;i<fCount;i++)
+	  for (long int i=0;i<fCount;i++)
 	    fArray[i]=*init_val;
 	  if (delete_initval) { delete init_val; }
 }
@@ -320,19 +320,19 @@ template <class OBJ> void GVec<OBJ>::Clear() {
 }
 
 template <class OBJ> void GVec<OBJ>::Grow() {
- int delta = (fCapacity>8) ? (fCapacity>>2) : 2 ;
+ long int delta = (fCapacity>8) ? (fCapacity>>2) : 2 ;
  setCapacity(fCapacity + delta);
 }
 
-template <class OBJ> void GVec<OBJ>::Grow(int newCap) {
+template <class OBJ> void GVec<OBJ>::Grow(long int newCap) {
  if (newCap<fCapacity) return; //never shrink with this method
- int delta=newCap-fCapacity+2;
+ long int delta=newCap-fCapacity+2;
  setCapacity(fCapacity + delta);
 }
 
 template <class OBJ> void GVec<OBJ>::Reverse() {
-  int l=0;
-  int r=fCount-1;
+  long int l=0;
+  long int r=fCount-1;
   OBJ c;
   while (l<r) {
      c=fArray[l];fArray[l]=fArray[r];
@@ -341,9 +341,9 @@ template <class OBJ> void GVec<OBJ>::Reverse() {
   }
 }
 
-template <class OBJ> void GVec<OBJ>::Grow(int idx, OBJ& item) {
- int delta = (fCapacity>8) ? (fCapacity>>2) : 1 ;
- int NewCapacity=fCapacity+delta;
+template <class OBJ> void GVec<OBJ>::Grow(long int idx, OBJ& item) {
+ long int delta = (fCapacity>8) ? (fCapacity>>2) : 1 ;
+ long int NewCapacity=fCapacity+delta;
  if (NewCapacity <= fCount || NewCapacity >= MAXLISTSIZE)
     GError(GVEC_CAPACITY_ERR, NewCapacity);
     //error: capacity not within range
@@ -366,7 +366,7 @@ template <class OBJ> void GVec<OBJ>::Grow(int idx, OBJ& item) {
  fCapacity=NewCapacity;
  fCount++;
 }
-template <class OBJ> int GVec<OBJ>::Add(OBJ* item) {
+template <class OBJ> long int GVec<OBJ>::Add(OBJ* item) {
  if (item==NULL) return -1;
  if (fCount==fCapacity) Grow();
  fArray[fCount] = *item; //OBJ::operator= must copy OBJ properly!
@@ -383,7 +383,7 @@ template <class OBJ> void GVec<OBJ>::Add(GVec<OBJ>& list) {
     memcpy( &fArray[fCount], list.fArray, list.fCount*sizeof(OBJ));
     }
    else {
-    for (int i=0;i<list.fCount;i++)
+    for (long int i=0;i<list.fCount;i++)
           fArray[fCount+i]=list.fArray[i];
     }
   fCount+=list.fCount;
@@ -410,14 +410,14 @@ template <class OBJ> OBJ GVec<OBJ>::Shift() {
  return o;
 }
 
-template <class OBJ> void GVec<OBJ>::Shift(int idx) {
+template <class OBJ> void GVec<OBJ>::Shift(long int idx) {
  if (idx<=0 || fCount-idx<=0) GError("Error: invalid GVec::Shift() operation!\n");
  fCount-=idx;
  if (fCount>0)
    memmove(&fArray[0], &fArray[idx], (fCount)*sizeof(OBJ));
 }
 
-template <class OBJ> void GVec<OBJ>::Insert(int idx, OBJ* item) {
+template <class OBJ> void GVec<OBJ>::Insert(long int idx, OBJ* item) {
  //idx must be the new position this new item must have
  //so the allowed range is [0..fCount]
  //the old idx item all the above will be shifted to idx+1
@@ -439,7 +439,7 @@ template <class OBJ> void GVec<OBJ>::Insert(int idx, OBJ* item) {
 }
 
 
-/*template <class OBJ> void GVec<OBJ>::Move(int curidx, int newidx) { //swap
+/*template <class OBJ> void GVec<OBJ>::Move(long int curidx, long int newidx) { //swap
  if (curidx!=newidx || newidx>=fCount)
      GError(GVEC_INDEX_ERR, newidx);
  OBJ tmp=fArray[curidx]; //copy constructor here
@@ -448,12 +448,12 @@ template <class OBJ> void GVec<OBJ>::Insert(int idx, OBJ* item) {
 }*/
 
 
-template <class OBJ> void GVec<OBJ>::Replace(int idx, OBJ& item) {
+template <class OBJ> void GVec<OBJ>::Replace(long int idx, OBJ& item) {
  TEST_INDEX(idx);
  fArray[idx]=item;
 }
 
-template <class OBJ> void GVec<OBJ>::Exchange(int idx1, int idx2) {
+template <class OBJ> void GVec<OBJ>::Exchange(long int idx1, long int idx2) {
  TEST_INDEX(idx1);
  TEST_INDEX(idx2);
  OBJ item=fArray[idx1];
@@ -462,22 +462,22 @@ template <class OBJ> void GVec<OBJ>::Exchange(int idx1, int idx2) {
 }
 
 
-template <class OBJ> void GVec<OBJ>::Delete(int idx) {
+template <class OBJ> void GVec<OBJ>::Delete(long int idx) {
  TEST_INDEX(idx);
  std::move(& fArray[idx+1], & fArray[fCount], & fArray[idx]);
  fCount--;
 }
 
-template <class OBJ> void GVec<OBJ>::Delete(int idx, int delcount) {
+template <class OBJ> void GVec<OBJ>::Delete(long int idx, long int delcount) {
  if (delcount<1 || delcount>fCount-idx)
-	 GError("GVec::Delete error: cannot delete %d items from %d-long GVec at pos %d !\n",
+	 GError("GVec::Delete error: cannot delete %ld items from %ld-long GVec at pos %ld !\n",
 			 delcount, fCount, idx);
  TEST_INDEX(idx);
  std::move(& fArray[idx+delcount], & fArray[fCount], & fArray[idx]);
  fCount-=delcount;
 }
 
-template <class OBJ> void GVec<OBJ>::setCount(int NewCount) {
+template <class OBJ> void GVec<OBJ>::setCount(long int NewCount) {
 	if (NewCount<0 || NewCount > MAXLISTSIZE)
 	   GError(GVEC_COUNT_ERR, NewCount);
 	//if (NewCount > fCapacity) setCapacity(NewCount);
@@ -486,30 +486,30 @@ template <class OBJ> void GVec<OBJ>::setCount(int NewCount) {
     fCount = NewCount; //new items should be populated by the default object constructor(!)
 }
 /*
-template <class OBJ> void GVec<OBJ>::setCount(int NewCount, OBJ* v) {
+template <class OBJ> void GVec<OBJ>::setCount(long int NewCount, OBJ* v) {
 	if (NewCount<0 || NewCount > MAXLISTSIZE)
 	  GError(GVEC_COUNT_ERR, NewCount);
 	while (NewCount > fCapacity) Grow();
 	if (NewCount>fCount) {
-		for (int i=fCount;i<NewCount;i++)
+		for (long int i=fCount;i<NewCount;i++)
 		  fArray[i]=*v;
 	}
 	fCount = NewCount;
 }
 */
-template <class OBJ> void GVec<OBJ>::setCount(int NewCount, OBJ v) {
+template <class OBJ> void GVec<OBJ>::setCount(long int NewCount, OBJ v) {
 	if (NewCount<0 || NewCount > MAXLISTSIZE)
 	   GError(GVEC_COUNT_ERR, NewCount);
 	Grow(NewCount);
 	if (NewCount>fCount) {
-		for (int i=fCount;i<NewCount;i++)
+		for (long int i=fCount;i<NewCount;i++)
 		  fArray[i]=v;
 	}
 	fCount = NewCount;
 }
 
-template <class OBJ> void GVec<OBJ>::qSort(int l, int r, GCompareProc* cmpFunc) {
- int i, j;
+template <class OBJ> void GVec<OBJ>::qSort(long int l, long int r, GCompareProc* cmpFunc) {
+ long int i, j;
  OBJ p,t;
  do {
     i = l; j = r;
@@ -633,15 +633,15 @@ template <class OBJ> void GPVec<OBJ>::addNew(GPVec<OBJ>& list) {
   //requires OBJ copy constructor
   setCapacity(fCapacity+list.fCount);
   //memcpy( & (fList[fCount]), list.fList, list.fCount*sizeof(OBJ*));
-  for (int i=fCount;i<list.fCount;i++)
+  for (long int i=fCount;i<list.fCount;i++)
 	  fList[i]=new OBJ(*list.fList[i-fCount]);
   fCount+=list.fCount;
 }
 
 
 template <class OBJ> void GPVec<OBJ>::Reverse() {
-  int l=0;
-  int r=fCount-1;
+  long int l=0;
+  long int r=fCount-1;
   OBJ* c;
   while (l<r) {
      c=fList[l];fList[l]=fList[r];
@@ -650,7 +650,7 @@ template <class OBJ> void GPVec<OBJ>::Reverse() {
      }
 }
 
-template <class OBJ> GPVec<OBJ>::GPVec(int init_capacity, bool free_elements) {
+template <class OBJ> GPVec<OBJ>::GPVec(long int init_capacity, bool free_elements) {
   fCount=0;
   fCapacity=0;
   fList=nullptr;
@@ -670,7 +670,7 @@ template <class OBJ> GPVec<OBJ>::~GPVec() {
  this->Clear();//this will free the items if fFreeProc is defined
 }
 
-template <class OBJ> void GPVec<OBJ>::setCapacity(int NewCapacity) {
+template <class OBJ> void GPVec<OBJ>::setCapacity(long int NewCapacity) {
   if (NewCapacity < fCount || NewCapacity > MAXLISTSIZE)
     GError(GVEC_CAPACITY_ERR, NewCapacity);
     //error: capacity not within range
@@ -707,7 +707,7 @@ template <class OBJ> void GPVec<OBJ>::deallocate_item(OBJ* &item) {
 
 template <class OBJ> void GPVec<OBJ>::Clear() {
  if (FREEDATA) {
-   for (int i=0; i<fCount; i++) {
+   for (long int i=0; i<fCount; i++) {
      (*fFreeProc)(fList[i]);
      }
    }
@@ -718,7 +718,7 @@ template <class OBJ> void GPVec<OBJ>::Clear() {
  fCapacity=0;
 }
 
-template <class OBJ> void GPVec<OBJ>::Exchange(int idx1, int idx2) {
+template <class OBJ> void GPVec<OBJ>::Exchange(long int idx1, long int idx2) {
  TEST_INDEX(idx1);
  TEST_INDEX(idx2);
  OBJ* item=fList[idx1];
@@ -732,13 +732,13 @@ template <class OBJ> void GPVec<OBJ>::Expand() {
 }
 
 template <class OBJ> void GPVec<OBJ>::Grow() {
- 	int delta = (fCapacity>8) ? (fCapacity>>2) : 1;
+ 	long int delta = (fCapacity>8) ? (fCapacity>>2) : 1;
 	setCapacity(fCapacity + delta);
 }
 
-template <class OBJ> void GPVec<OBJ>::Grow(int idx, OBJ* item) {
- int delta = (fCapacity>8) ? (fCapacity>>2) : 1 ;
- int NewCapacity=fCapacity+delta;
+template <class OBJ> void GPVec<OBJ>::Grow(long int idx, OBJ* item) {
+ long int delta = (fCapacity>8) ? (fCapacity>>2) : 1 ;
+ long int NewCapacity=fCapacity+delta;
  if (NewCapacity <= fCount || NewCapacity > MAXLISTSIZE)
     GError(GVEC_CAPACITY_ERR, NewCapacity);
  if (idx==fCount) {
@@ -773,15 +773,15 @@ template <class OBJ> void GPVec<OBJ>::Grow(int idx, OBJ* item) {
  fCapacity=NewCapacity;
  */
 
-template <class OBJ> int GPVec<OBJ>::IndexOf(pointer item) {
- for (int i=0;i<fCount;i++) {
+template <class OBJ> long int GPVec<OBJ>::IndexOf(pointer item) {
+ for (long int i=0;i<fCount;i++) {
      if (item==(pointer)fList[i]) return i;
      }
  return -1;
  }
 
-template <class OBJ> int GPVec<OBJ>::Add(OBJ* item) {
- int result;
+template <class OBJ> long int GPVec<OBJ>::Add(OBJ* item) {
+ long int result;
  if (item==NULL) return -1;
  result = fCount;
  if (result==fCapacity) this->Grow();
@@ -790,7 +790,7 @@ template <class OBJ> int GPVec<OBJ>::Add(OBJ* item) {
  return fCount-1;
 }
 
-template <class OBJ> void GPVec<OBJ>::Insert(int idx, OBJ* item) {
+template <class OBJ> void GPVec<OBJ>::Insert(long int idx, OBJ* item) {
  //idx can be [0..fCount] so an item can be actually added
  if (idx<0 || idx>fCount) GError(GVEC_INDEX_ERR, idx);
  if (fCount==fCapacity) {
@@ -803,7 +803,7 @@ template <class OBJ> void GPVec<OBJ>::Insert(int idx, OBJ* item) {
  fCount++;
 }
 
-template <class OBJ> void GPVec<OBJ>::Move(int curidx, int newidx) { //s
+template <class OBJ> void GPVec<OBJ>::Move(long int curidx, long int newidx) { //s
  //BE_UNSORTED; //cannot do that in a sorted list!
  if (curidx!=newidx || newidx>=fCount)
      GError(GVEC_INDEX_ERR, newidx);
@@ -817,18 +817,18 @@ template <class OBJ> void GPVec<OBJ>::Move(int curidx, int newidx) { //s
  Insert(newidx, p);
 }
 
-template <class OBJ> void GPVec<OBJ>::Put(int idx, OBJ* item) {
+template <class OBJ> void GPVec<OBJ>::Put(long int idx, OBJ* item) {
  //WARNING: this will never free the replaced item!
  TEST_INDEX(idx);
  fList[idx]=item;
 }
 
-template <class OBJ> void GPVec<OBJ>::Forget(int idx) {
+template <class OBJ> void GPVec<OBJ>::Forget(long int idx) {
  TEST_INDEX(idx);
  fList[idx]=NULL; //user should free that somewhere else
 }
 
-template <class OBJ> void GPVec<OBJ>::freeItem(int idx) {
+template <class OBJ> void GPVec<OBJ>::freeItem(long int idx) {
   TEST_INDEX(idx);
   if (fFreeProc!=NULL) {
       (*fFreeProc)(fList[idx]);
@@ -837,7 +837,7 @@ template <class OBJ> void GPVec<OBJ>::freeItem(int idx) {
   fList[idx]=NULL;
 }
 
-template <class OBJ> void GPVec<OBJ>::Delete(int index) {
+template <class OBJ> void GPVec<OBJ>::Delete(long int index) {
  TEST_INDEX(index);
  if (fFreeProc!=NULL && fList[index]!=NULL) {
    (*fFreeProc)(fList[index]); //freeItem
@@ -869,9 +869,9 @@ template <class OBJ> OBJ* GPVec<OBJ>::Shift() {
 }
 
 //linear search for the pointer address
-template <class OBJ> int GPVec<OBJ>::RemovePtr(pointer item) {
+template <class OBJ> long int GPVec<OBJ>::RemovePtr(pointer item) {
 if (item==NULL) return -1;
-for (int i=0;i<fCount;i++)
+for (long int i=0;i<fCount;i++)
    if ((pointer)fList[i] == item) {
        Delete(i);
        return i;
@@ -880,11 +880,11 @@ return -1; //not found
 }
 
 template <class OBJ> void GPVec<OBJ>::Pack()  {
- for (int i=fCount-1; i>=0; i--)
+ for (long int i=fCount-1; i>=0; i--)
     if (fList[i]==NULL) Delete(i); //shift rest of fList content accordingly
 }
 
-template <class OBJ> void GPVec<OBJ>::setCount(int NewCount) {
+template <class OBJ> void GPVec<OBJ>::setCount(long int NewCount) {
   if (NewCount<0 || NewCount > MAXLISTSIZE)
      GError(GVEC_COUNT_ERR, NewCount);
   if (NewCount > fCapacity) setCapacity(NewCount);
@@ -893,8 +893,8 @@ template <class OBJ> void GPVec<OBJ>::setCount(int NewCount) {
   fCount = NewCount;
 }
 
-template <class OBJ> void GPVec<OBJ>::qSort(int L, int R, GCompareProc* cmpFunc) {
- int I, J;
+template <class OBJ> void GPVec<OBJ>::qSort(long int L, long int R, GCompareProc* cmpFunc) {
+ long int I, J;
  OBJ* P;
  OBJ* T;
  do {

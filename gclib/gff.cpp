@@ -4,20 +4,20 @@ GffNames* GffObj::names=NULL;
 //global set of feature names, attribute names etc.
 // -- common for all GffObjs in current application!
 
-const uint GFF_MAX_LOCUS = 7000000; //longest known gene in human is ~2.2M, UCSC claims a gene for mouse of ~ 3.1 M
-const uint GFF_MAX_EXON  =   30000; //longest known exon in human is ~11K
-const uint GFF_MAX_INTRON= 6000000; //Ensembl shows a >5MB mouse intron
-const int  GFF_MIN_INTRON = 4; //for mergeCloseExons option
+const uint64 GFF_MAX_LOCUS = 7000000; //longest known gene in human is ~2.2M, UCSC claims a gene for mouse of ~ 3.1 M
+const uint64 GFF_MAX_EXON  =   30000; //longest known exon in human is ~11K
+const uint64 GFF_MAX_INTRON= 6000000; //Ensembl shows a >5MB mouse intron
+const long int  GFF_MIN_INTRON = 4; //for mergeCloseExons option
 //bool gff_show_warnings = false; //global setting, set by GffReader->showWarnings()
-int gff_fid_mRNA=0; //mRNA (has CDS)
-int gff_fid_transcript=1; // generic "transcript" feature
-int gff_fid_exon=2; // generic "exon"-like feature (exon,CDS,UTR,start/stop codon)
-int gff_fid_CDS=3; // CDS feature (CDS, start/stop codon)
+long int gff_fid_mRNA=0; //mRNA (has CDS)
+long int gff_fid_transcript=1; // generic "transcript" feature
+long int gff_fid_exon=2; // generic "exon"-like feature (exon,CDS,UTR,start/stop codon)
+long int gff_fid_CDS=3; // CDS feature (CDS, start/stop codon)
 const char* exonTypes[]={ "None", "StartCodon", "StopCodon",
 		  "CDS", "UTR", "CDS+UTR", "exon" };
 
 const GffScore GFFSCORE_NONE;
-//const uint gfo_flag_LEVEL_MSK        = 0x00FF0000;
+//const uint64 gfo_flag_LEVEL_MSK        = 0x00FF0000;
 //const byte gfo_flagShift_LEVEL           = 16;
 
 void gffnames_ref(GffNames* &n) {
@@ -65,39 +65,39 @@ byte classcode_rank(char c) {
 const char* strExonType(char xtype) {
 	static const char* extbl[7]={"None", "start_codon", "stop_codon", "CDS", "UTR", "CDS_UTR", "exon"};
 	if (xtype>0 && xtype<7)
-	   return extbl[(int)xtype];
+	   return extbl[(long int)xtype];
 	else return "NULL";
 }
 
-int gfo_cmpByLoc(const pointer p1, const pointer p2) {
+long int gfo_cmpByLoc(const pointer p1, const pointer p2) {
  GffObj& g1=*((GffObj*)p1);
  GffObj& g2=*((GffObj*)p2);
  if (g1.gseq_id==g2.gseq_id) {
              if (g1.start!=g2.start)
-                    return (int)(g1.start-g2.start);
+                    return (long int)(g1.start-g2.start);
                else if (g1.getLevel()!=g2.getLevel())
-                        return (int)(g1.getLevel()-g2.getLevel());
+                        return (long int)(g1.getLevel()-g2.getLevel());
                     else
                         if (g1.end!=g2.end)
-                              return (int)(g1.end-g2.end);
+                              return (long int)(g1.end-g2.end);
                         else return strcmp(g1.getID(), g2.getID());
              }
-             else //return (int)(g1.gseq_id-g2.gseq_id); // input order !
+             else //return (long int)(g1.gseq_id-g2.gseq_id); // input order !
             	 return strcmp(g1.getGSeqName(), g2.getGSeqName()); //lexicographic !
 }
 
 //comparator for ordering by reference sequence (chromosome) index
-int gfo_cmpRefByID(const pointer p1, const pointer p2) {
+long int gfo_cmpRefByID(const pointer p1, const pointer p2) {
  GffObj& g1=*((GffObj*)p1);
  GffObj& g2=*((GffObj*)p2);
  if (g1.gseq_id==g2.gseq_id) {
              if (g1.start!=g2.start)
-                    return (int)(g1.start-g2.start);
+                    return (long int)(g1.start-g2.start);
                else if (g1.getLevel()!=g2.getLevel())
-                        return (int)(g1.getLevel()-g2.getLevel());
+                        return (long int)(g1.getLevel()-g2.getLevel());
                     else
                         if (g1.end!=g2.end)
-                              return (int)(g1.end-g2.end);
+                              return (long int)(g1.end-g2.end);
                         else return strcmp(g1.getID(), g2.getID());
              }
              else return (g1.gseq_id-g2.gseq_id); // sort refs by their id# order
@@ -105,7 +105,7 @@ int gfo_cmpRefByID(const pointer p1, const pointer p2) {
 
 //only for multi-exon transcripts: comparison/ordering function
 // based on intron chain comparison and matching only!
-int txCmpByIntrons(const pointer p1, const pointer p2) {
+long int txCmpByIntrons(const pointer p1, const pointer p2) {
   //const GffObj* a = static_cast<const GffObj*>(p1);
   //const GffObj* b = static_cast<const GffObj*>(p2);
   GffObj* a = (GffObj*)p1;
@@ -114,12 +114,12 @@ int txCmpByIntrons(const pointer p1, const pointer p2) {
   if (a->gseq_id != b->gseq_id) return a->gseq_id < b->gseq_id ? -1 : 1;
   if (a->strand != b->strand) return a->strand < b->strand ? -1 : 1;
   // compare intron chains by their start and end, regardless of exon count
-  int min_exon_count = GMIN(a->exons.Count(), b->exons.Count());
-  for (int i = 0; i < min_exon_count-1; ++i) {
-        int a_istart = a->exons[i]->end+1;
-        int a_iend = a->exons[i+1]->start-1;
-        int b_istart = b->exons[i]->end+1;
-        int b_iend = b->exons[i+1]->start-1;
+  long int min_exon_count = GMIN(a->exons.Count(), b->exons.Count());
+  for (long int i = 0; i < min_exon_count-1; ++i) {
+        long int a_istart = a->exons[i]->end+1;
+        long int a_iend = a->exons[i+1]->start-1;
+        long int b_istart = b->exons[i]->end+1;
+        long int b_iend = b->exons[i+1]->start-1;
 
         if (a_istart != b_istart) return a_istart < b_istart ? -1 : 1;
         if (a_iend != b_iend) return a_iend < b_iend ? -1 : 1;
@@ -134,7 +134,7 @@ int txCmpByIntrons(const pointer p1, const pointer p2) {
 
 // compare transcripts with strict ordering by their exon positions
 // function returns 0 (equal) if both transcripts have exact same exons
-int txCmpByExons(const pointer p1, const pointer p2) {
+long int txCmpByExons(const pointer p1, const pointer p2) {
 	GffObj* t1 = (GffObj*)p1;
 	GffObj* t2 = (GffObj*)p2;
 	// check chromosome and strand
@@ -145,19 +145,19 @@ int txCmpByExons(const pointer p1, const pointer p2) {
 	int64_t t2_start = t2->start;
 	int64_t t2_end = t2->end;
 
-   if (t1_start != t2_start) return (int)(t1_start - t2_start);
-   if (t1_end != t2_end) return (int)(t1_end - t2_end);
+   if (t1_start != t2_start) return (long int)(t1_start - t2_start);
+   if (t1_end != t2_end) return (long int)(t1_end - t2_end);
 
 
-   int minExonCount = GMIN(t1->exons.Count(), t2->exons.Count());
-   for (int i = 0; i < minExonCount; ++i) {
+   long int minExonCount = GMIN(t1->exons.Count(), t2->exons.Count());
+   for (long int i = 0; i < minExonCount; ++i) {
         int64_t e1_start = t1->exons[i]->start;
 		int64_t e1_end = t1->exons[i]->end;
 		int64_t e2_start = t2->exons[i]->start;
 		int64_t e2_end = t2->exons[i]->end;
 
-        if (e1_start != e2_start) return (int)(e1_start - e2_start);
-        if (e1_end != e2_end) return (int)(e1_end - e2_end);
+        if (e1_start != e2_start) return (long int)(e1_start - e2_start);
+        if (e1_end != e2_end) return (long int)(e1_end - e2_end);
     }
 
     if (t1->exons.Count() != t2->exons.Count()) return t1->exons.Count()-t2->exons.Count();
@@ -166,7 +166,7 @@ int txCmpByExons(const pointer p1, const pointer p2) {
 }
 
 //single-exon transcripts basic comparison/ordering function
-int seTxCompareProc(pointer* p1, pointer* p2) {
+long int seTxCompareProc(pointer* p1, pointer* p2) {
   // check chromosome and strand
   GffObj* a = (GffObj*)p1;
   GffObj* b = (GffObj*)p2;
@@ -184,11 +184,11 @@ int seTxCompareProc(pointer* p1, pointer* p2) {
 
 
 char* GffLine::extractGFFAttr(char* & infostr, const char* oline, const char* attr, bool caseStrict,
-		   bool enforce_GTF2, int* rlen, bool deleteAttr) {
+		   bool enforce_GTF2, long int* rlen, bool deleteAttr) {
  //parse a key attribute and remove it from the info string
  //(only works for attributes that have values following them after ' ' or '=')
  static const char GTF2_ERR[]="Error parsing attribute %s ('\"' required for GTF) at line:\n%s\n";
- int attrlen=strlen(attr);
+ long int attrlen=strlen(attr);
  char cend=attr[attrlen-1];
  //char* pos = (caseStrict) ? strstr(info, attr) : strifind(info, attr);
  //must make sure attr is not found in quoted text
@@ -196,7 +196,7 @@ char* GffLine::extractGFFAttr(char* & infostr, const char* oline, const char* at
  char prevch=0;
  bool in_str=false;
  bool notfound=true;
- int (*strcmpfn)(const char*, const char*, int) = caseStrict ? Gstrcmp : Gstricmp;
+ long int (*strcmpfn)(const char*, const char*, long int) = caseStrict ? Gstrcmp : Gstricmp;
  while (notfound && *pos) {
    char ch=*pos;
    if (ch=='"') {
@@ -268,8 +268,8 @@ BEDLine::BEDLine(GffReader* reader, const char* l): skip(true), dupline(NULL), l
   GMALLOC(dupline, llen+1);
   memcpy(dupline, l, llen+1);
   char* t[14];
-  int i=0;
-  int tidx=1;
+  long int i=0;
+  long int tidx=1;
   t[0]=line;
   if (startsWith(line, "browser ") || startsWith(line, "track "))
 	  return;
@@ -314,7 +314,7 @@ BEDLine::BEDLine(GffReader* reader, const char* l): skip(true), dupline(NULL), l
   ID=t[3];
   //now parse the exons, if any
   if (tidx>11) {
-	  int numexons=0;
+	  long int numexons=0;
 	  p=t[9];
 	  if (!parseInt(p, numexons) || numexons<=0) {
 	      GMessage("Warning: invalid BED block count at line:\n%s\n",l);
@@ -325,7 +325,7 @@ BEDLine::BEDLine(GffReader* reader, const char* l): skip(true), dupline(NULL), l
 	  GMALLOC(blen, numexons * sizeof(char*));
 	  GMALLOC(bstart, numexons * sizeof(char*));
 	  i=0;
-	  int b=1;
+	  long int b=1;
 	  blen[0]=t[10];
 	  while (t[10][i]!=0 && b<=numexons) {
 		if (t[10][i]==',') {
@@ -349,24 +349,24 @@ BEDLine::BEDLine(GffReader* reader, const char* l): skip(true), dupline(NULL), l
 	  }
 	  GSeg ex;
 	  for (i=0;i<numexons;++i) {
-		  int exonlen;
+		  long int exonlen;
 		  if (!strToInt(blen[i], exonlen) || exonlen<=0) {
 		      GMessage("Warning: invalid BED block size %s at line:\n%s\n",blen[i], l);
 		      return;
 		  }
-		  int exonstart;
+		  long int exonstart;
 		  if (!strToInt(bstart[i], exonstart) || exonstart<0) {
 		      GMessage("Warning: invalid BED block start %s at line:\n%s\n",bstart[i], l);
 		      return;
 		  }
 		  if (i==0 && exonstart!=0) {
-			  GMessage("Warning: first BED block start is %d>0 at line:\n%s\n",exonstart, l);
+			  GMessage("Warning: first BED block start is %ld>0 at line:\n%s\n",exonstart, l);
 			  return;
 		  }
 		  exonstart+=fstart;
-		  uint exonend=exonstart+exonlen-1;
-		  if ((uint)exonstart>fend || exonend>fend) {
-			  GMessage("Warning: BED exon %d-%d is outside record boundary at line:\n%s\n",exonstart,exonend, l);
+		  uint64 exonend=exonstart+exonlen-1;
+		  if ((uint64)exonstart>fend || exonend>fend) {
+			  GMessage("Warning: BED exon %ld-%ld is outside record boundary at line:\n%s\n",exonstart,exonend, l);
 			  return;
 		  }
 		  ex.start=exonstart;ex.end=exonend;
@@ -389,7 +389,7 @@ BEDLine::BEDLine(GffReader* reader, const char* l): skip(true), dupline(NULL), l
 		if (strToUInt(cdstr, cds_start) && cds_start>=fstart-1) {
 			++cds_start;
 			if (!strToUInt(p, cds_end) || cds_end>fend) {
-				GMessage("Warning: invalid CDS (%d-%d) discarded for line:\n%s\n",
+				GMessage("Warning: invalid CDS (%ld-%ld) discarded for line:\n%s\n",
 						    cds_start, cds_end, dupline);
 				cds_start=0;
 				cds_end=0; //invalid CDS coordinates
@@ -422,24 +422,24 @@ bool GffLine::parseSegmentList(GVec<GSeg>& segs, char* str) {
 		strsplit(str, ss, ',');
 		GSeg seg;
 		segs_valid=true;
-		for (uint i=0;i<ss.Count();++i) {
+		for (uint64 i=0;i<ss.Count();++i) {
 			char* p=strchr(ss[i], '-');
 			if (p==NULL) {
 				segs_valid=false;
 				break;
 			}
 			*p='\0'; ++p;
-			int xstart=0, xend=0;
-			if (!strToInt(ss[i], xstart) || xstart<(int)fstart || xstart>(int)fend){
+			long int xstart=0, xend=0;
+			if (!strToInt(ss[i], xstart) || xstart<(long int)fstart || xstart>(long int)fend){
 				segs_valid=false;
 				break;
 			}
-			if (!strToInt(p, xend) || xend<(int)fstart || xend>(int)fend) {
+			if (!strToInt(p, xend) || xend<(long int)fstart || xend>(long int)fend) {
 				segs_valid=false;
 				break;
 			}
-			if (xstart>xend) { seg.start=(uint)xend;seg.end=(uint)xstart; }
-			else    { seg.start=(uint)xstart;seg.end=(uint)xend; }
+			if (xstart>xend) { seg.start=(uint64)xend;seg.end=(uint64)xstart; }
+			else    { seg.start=(uint64)xstart;seg.end=(uint64)xend; }
 			segs.Add(seg);
 		} //parse all CDS segments
 		if (segs_valid) {
@@ -488,8 +488,8 @@ GffLine::GffLine(GffReader* reader, const char* l): _parents(NULL), _parents_len
  memcpy(dupline, l, llen+1);
  skipLine=true; //clear only if we make it to the end of this function
  char* t[9];
- int i=0;
- int tidx=1;
+ long int i=0;
+ long int tidx=1;
  t[0]=line;
  char fnamelc[128];
  while (line[i]!=0) {
@@ -690,8 +690,8 @@ GffLine::GffLine(GffReader* reader, const char* l): _parents(NULL), _parents_len
 			 exons_valid=parseSegmentList(exons, segstr);
 			 char* exoncountstr=extractAttr("exonCount=");
 			 if (exoncountstr) {
-				 int exoncount=0;
-				 if (!strToInt(exoncountstr, exoncount) || exoncount!=(int)exons.Count())
+				 long int exoncount=0;
+				 if (!strToInt(exoncountstr, exoncount) || exoncount!=(long int)exons.Count())
 					 GMessage("Warning: exonCount attribute value doesn't match the exons attribute!\n");
 				 GFREE(exoncountstr);
 			 }
@@ -710,8 +710,8 @@ GffLine::GffLine(GffReader* reader, const char* l): _parents(NULL), _parents_len
 							 validCDS=false;
 						 }
 					 }
-					 if (!validCDS || (int)cds_start<=0 || (int)cds_end<=0) {
-						 GMessage("Warning: invalid CDS (%d-%d) discarded for line:\n%s\n",
+					 if (!validCDS || (long int)cds_start<=0 || (long int)cds_end<=0) {
+						 GMessage("Warning: invalid CDS (%ld-%ld) discarded for line:\n%s\n",
 								 cds_start, cds_end, dupline);
 						 cds_start=0;
 						 cds_end=0;
@@ -740,7 +740,7 @@ GffLine::GffLine(GffReader* reader, const char* l): _parents(NULL), _parents_len
 		 //parse multiple parents
 		 num_parents=1;
 		 p=Parent;
-		 int last_delim_pos=-1;
+		 long int last_delim_pos=-1;
 		 while (*p!=';' && *p!=0) {
 			 if (*p==',' && *(p+1)!=0 && *(p+1)!=';') {
 				 num_parents++;
@@ -752,7 +752,7 @@ GffLine::GffLine(GffReader* reader, const char* l): _parents(NULL), _parents_len
 		 _parents=Parent;
 		 GMALLOC(parents, num_parents*sizeof(char*));
 		 parents[0]=_parents;
-		 int i=1;
+		 long int i=1;
 		 if (last_delim_pos>0) {
 			 for (p=_parents+1;p<=_parents+last_delim_pos;p++) {
 				 if (*p==',') {
@@ -891,14 +891,14 @@ GffLine::GffLine(GffReader* reader, const char* l): _parents(NULL), _parents_len
 }
 
 //FIXME - this should only be used AFTER finalize() was called, and must have cdss=NULL of course
-void GffObj::setCDS(uint cd_start, uint cd_end, char phase) {
+void GffObj::setCDS(uint64 cd_start, uint64 cd_end, char phase) {
   if (cd_start<this->start) {
-	  GMessage("Warning: setCDS() called for %s with an out of bounds CDS start %d!\n",
+	  GMessage("Warning: setCDS() called for %s with an out of bounds CDS start %ld!\n",
 			  gffID, cd_start);
 	  return;
   }
   if (cd_end>this->end) {
-	  GMessage("Warning: setCDS() called for %s with an out of bounds CDS end %d!\n",
+	  GMessage("Warning: setCDS() called for %s with an out of bounds CDS end %ld!\n",
 			  gffID, cd_end);
 	  return;
   }
@@ -915,16 +915,16 @@ void GffObj::setCDS(uint cd_start, uint cd_end, char phase) {
 
 void GffObj::setCDS(GffObj* t) {
 	//copy the cdss as well
-	uint cd_start=t->CDstart;
-	uint cd_end=t->CDend;
-	uint phase=t->CDphase;
+	uint64 cd_start=t->CDstart;
+	uint64 cd_end=t->CDend;
+	uint64 phase=t->CDphase;
 	if (cd_start<this->start) {
-		  GMessage("Warning: setCDS() called for %s with an out of bounds CDS start %d!\n",
+		  GMessage("Warning: setCDS() called for %s with an out of bounds CDS start %ld!\n",
 				  gffID, cd_start);
 		  return;
 	}
 	if (cd_end>this->end) {
-		  GMessage("Warning: setCDS() called for %s with an out of bounds CDS end %d!\n",
+		  GMessage("Warning: setCDS() called for %s with an out of bounds CDS end %ld!\n",
 				  gffID, cd_end);
 		  return;
 	}
@@ -940,13 +940,13 @@ void GffObj::setCDS(GffObj* t) {
 	if (t->cdss!=NULL) {
        if (this->cdss!=NULL) delete cdss;
        cdss=new GList<GffExon>(true, true, false);
-       for (int i=0;i<t->cdss->Count();i++) {
+       for (long int i=0;i<t->cdss->Count();i++) {
     	   cdss->Add(new GffExon(*(t->cdss->Get(i))));
        }
 	}
 }
 
-int GffObj::readExon(GffReader& reader, GffLine& gl) {
+long int GffObj::readExon(GffReader& reader, GffLine& gl) {
   // -- this should only be called before ::finalize()!
   //should make sure to get the right subftype_id!
   if (!isTranscript() && gl.exontype>exgffNone) {
@@ -968,7 +968,7 @@ int GffObj::readExon(GffReader& reader, GffLine& gl) {
           }
   }
   else { //non-mRNA parent feature, check this subf type
-    int subf_id=names->feats.addName(gl.ftype);
+    long int subf_id=names->feats.addName(gl.ftype);
     if (subftype_id<0 || exons.Count()==0) //never assigned a subfeature type before (e.g. first exon being added)
        subftype_id=subf_id;
     else {
@@ -997,7 +997,7 @@ int GffObj::readExon(GffReader& reader, GffLine& gl) {
        } //incoming subfeature is of different type
     } //new subfeature type
   } //non-mRNA parent
-  int eidx=-1;
+  long int eidx=-1;
   GList<GffExon>* segs=NULL; //either cds or &exons
   if (gl.is_cds) {
      if (cdss==NULL)
@@ -1022,10 +1022,10 @@ int GffObj::readExon(GffReader& reader, GffLine& gl) {
   return eidx;
 }
 
-int GffObj::addExon(GList<GffExon>& segs, GffLine& gl, int8_t exontype_override) {
-	int ex_type=(exontype_override!=exgffNone) ? exontype_override : gl.exontype;
+long int GffObj::addExon(GList<GffExon>& segs, GffLine& gl, int8_t exontype_override) {
+	long int ex_type=(exontype_override!=exgffNone) ? exontype_override : gl.exontype;
 	GffScore exon_score(gl.score, gl.score_decimals);
-	int eidx=addExon(gl.fstart, gl.fend, ex_type, gl.phase, exon_score, &segs);
+	long int eidx=addExon(gl.fstart, gl.fend, ex_type, gl.phase, exon_score, &segs);
 	if (&segs==cdss && isGene() && gl.ID!=NULL && eidx>=0) {
      //special NCBI cases where CDS can be treated as discontiguous features, grouped by their ID
 	 //-- used for genes with X_gene_segment features
@@ -1037,16 +1037,16 @@ int GffObj::addExon(GList<GffExon>& segs, GffLine& gl, int8_t exontype_override)
 	return eidx;
 }
 
-int GffObj::exonOverlapIdx(GList<GffExon>& segs, uint s, uint e, int* ovlen, int start_idx) {
+long int GffObj::exonOverlapIdx(GList<GffExon>& segs, uint64 s, uint64 e, long int* ovlen, long int start_idx) {
 	//return the exons' index for the overlapping OR ADJACENT exon
 	//ovlen, if given, will return the overlap length
 	//if (s>e) Gswap(s,e);
-	for (int i=start_idx;i<segs.Count();i++) {
+	for (long int i=start_idx;i<segs.Count();i++) {
 		if (segs[i]->start>e+1) break;
 		if (s-1>segs[i]->end) continue;
 		//-- overlap/adjacent if we are here:
 		if (ovlen!=NULL) {
-			int ovlend= (segs[i]->end>e) ? e : segs[i]->end;
+			long int ovlend= (segs[i]->end>e) ? e : segs[i]->end;
 			*ovlen= ovlend - ((s>segs[i]->start)? s : segs[i]->start)+1;
 		}
 		return i;
@@ -1062,13 +1062,13 @@ void GffObj::transferCDS(GffExon* cds) {
 	 if (CDstart==0 || CDstart>cds->start) CDstart=cds->start;
 }
 
-int GffObj::addExon(uint segstart, uint segend, int8_t exontype, char phase, GffScore exon_score, GList<GffExon>* segs) {
+long int GffObj::addExon(uint64 segstart, uint64 segend, int8_t exontype, char phase, GffScore exon_score, GList<GffExon>* segs) {
    if (segstart>segend) { Gswap(segstart, segend); }
    if (segs==NULL) segs=&exons;
 	if (exontype!=exgffNone) { //check for overlaps between exon/CDS-type segments
 		//addExonSegment(gl.fstart, gl.fend, gl.score, gl.phase, gl.is_cds, exontype_override);
-		int ovlen=0;
-		int oi=-1;
+		long int ovlen=0;
+		long int oi=-1;
 	    while ((oi=exonOverlapIdx(*segs, segstart, segend, &ovlen, oi+1))>=0) {
 	        //note: ovlen==0 for adjacent segments
 		    if ((*segs)[oi]->exontype>exgffNone &&
@@ -1096,7 +1096,7 @@ int GffObj::addExon(uint segstart, uint segend, int8_t exontype, char phase, Gff
 	   start=segstart;
 	   end=segend;
    }
-   int eidx=segs->Add(enew);
+   long int eidx=segs->Add(enew);
    if (eidx<0) {
     //this would actually be possible if the object is a "Gene" and "exons" are in fact isoforms
      delete enew;
@@ -1106,12 +1106,12 @@ int GffObj::addExon(uint segstart, uint segend, int8_t exontype, char phase, Gff
    if (start>segs->First()->start) start=segs->First()->start;
    if (end<segs->Last()->end) end=segs->Last()->end;
    if (isFinalized() && segs==&exons) {
-	   covlen+=(int)(exons[eidx]->end-exons[eidx]->start)+1;
+	   covlen+=(long int)(exons[eidx]->end-exons[eidx]->start)+1;
    }
    return eidx;
 }
 
-void GffObj::expandSegment(GList<GffExon>& segs, int oi, uint segstart, uint segend, int8_t exontype) {
+void GffObj::expandSegment(GList<GffExon>& segs, long int oi, uint64 segstart, uint64 segend, int8_t exontype) {
   //oi is the index of the *first* overlapping segment found that must be enlarged
   covlen-=segs[oi]->len();
   if (segstart<segs[oi]->start)
@@ -1127,7 +1127,7 @@ void GffObj::expandSegment(GList<GffExon>& segs, int oi, uint segstart, uint seg
   segs[oi]->exontype = exontype;
   //if (exontype==exgffCDS) exons[oi]->phase=fr;
   //we must check if any more exons are also overlapping this
-  int ni=oi+1; //next exon index after oi
+  long int ni=oi+1; //next exon index after oi
   while (ni<segs.Count() && segs[ni]->start<=segend+1) { // next segment overlaps OR adjacent to newly enlarged segment
 	  if (segs[ni]->exontype>0 &&
 		(segs[ni]->start==segend+1 || segs[ni]->exontype!=exgffCDS || exontype!=exgffCDS)) {
@@ -1150,7 +1150,7 @@ void GffObj::expandSegment(GList<GffExon>& segs, int oi, uint segstart, uint seg
 		end=exons.Last()->end;
 		//recalculate covlen
 		covlen=0;
-		for (int i=0;i<exons.Count();++i) covlen+=exons[i]->len();
+		for (long int i=0;i<exons.Count();++i) covlen+=exons[i]->len();
 	  }
   }
   else {
@@ -1159,13 +1159,13 @@ void GffObj::expandSegment(GList<GffExon>& segs, int oi, uint segstart, uint seg
   }
 }
 
-void GffObj::removeExon(int idx) {
+void GffObj::removeExon(long int idx) {
   if (idx<0 || idx>=exons.Count()) return;
-  int segstart=exons[idx]->start;
-  int segend=exons[idx]->end;
+  long int segstart=exons[idx]->start;
+  long int segend=exons[idx]->end;
   exons.Delete(idx);
   if (isFinalized()) {
-    covlen -= (int)(segend-segstart)+1;
+    covlen -= (long int)(segend-segstart)+1;
     start=exons.First()->start;
     end=exons.Last()->end;
     if (isCDSOnly()) { CDstart=start; CDend=end; }
@@ -1173,12 +1173,12 @@ void GffObj::removeExon(int idx) {
 }
 
 void GffObj::removeExon(GffExon* p) {
-	for (int idx=0;idx<exons.Count();idx++) {
+	for (long int idx=0;idx<exons.Count();idx++) {
 		if (exons[idx]==p) {
-			int segstart=exons[idx]->start;
-			int segend=exons[idx]->end;
+			long int segstart=exons[idx]->start;
+			long int segend=exons[idx]->end;
 			exons.Delete(idx);
-			covlen -= (int)(segend-segstart)+1;
+			covlen -= (long int)(segend-segstart)+1;
 
 			if (exons.Count() > 0) {
 				start=exons.First()->start;
@@ -1223,10 +1223,10 @@ GffObj::GffObj(GffReader& gfrd, BEDLine& bedline):GSeg(0,0),
 	isGene(false);
 	isTranscript(true);
 	gffID=Gstrdup(bedline.ID);
-	for (int i=0;i<bedline.exons.Count();++i) {
-		int eidx=this->addExon(bedline.exons[i].start, bedline.exons[i].end, exgffExon);
+	for (long int i=0;i<bedline.exons.Count();++i) {
+		long int eidx=this->addExon(bedline.exons[i].start, bedline.exons[i].end, exgffExon);
 	    if (eidx<0 && gfrd.showWarnings())
-	       GMessage("Warning: failed adding segment %d-%d for %s (discarded)!\n",
+	       GMessage("Warning: failed adding segment %ld-%ld for %s (discarded)!\n",
 	    		   bedline.exons[i].start, bedline.exons[i].end, gffID);
 
 	}
@@ -1328,10 +1328,10 @@ GffObj::GffObj(GffReader &gfrd, GffLine& gffline):
       if (gfrd.is_gff3) {
 		  if (gffline.exons.Count()>0) {
 			  //for compact GFF-like transcript line format (TLF), exons were already found as attributes
-				for (int i=0;i<gffline.exons.Count();++i) {
-					int eidx=this->addExon(gffline.exons[i].start, gffline.exons[i].end, exgffExon, '.', gscore);
+				for (long int i=0;i<gffline.exons.Count();++i) {
+					long int eidx=this->addExon(gffline.exons[i].start, gffline.exons[i].end, exgffExon, '.', gscore);
 				    if (eidx<0 && gfrd.showWarnings())
-				       GMessage("Warning: failed adding exon %d-%d for %s (discarded)!\n",
+				       GMessage("Warning: failed adding exon %ld-%ld for %s (discarded)!\n",
 				    		   gffline.exons[i].start, gffline.exons[i].end, gffID);
 
 				}
@@ -1344,10 +1344,10 @@ GffObj::GffObj(GffReader &gfrd, GffLine& gffline):
 		  if (gffline.cdss.Count()>0) {
 			    //for compact GFF-like transcript line format (TLF), CDS might be already found as attributes
 			    if (cdss==NULL) cdss=new GList<GffExon>(true, true, false);
-				for (int i=0;i<gffline.cdss.Count();++i) {
-					int eidx=this->addExon(gffline.cdss[i].start, gffline.cdss[i].end, exgffCDS, 0, GFFSCORE_NONE, cdss);
+				for (long int i=0;i<gffline.cdss.Count();++i) {
+					long int eidx=this->addExon(gffline.cdss[i].start, gffline.cdss[i].end, exgffCDS, 0, GFFSCORE_NONE, cdss);
 				    if (eidx<0 && gfrd.showWarnings())
-				       GMessage("Warning: failed adding CDS segment %d-%d for %s (discarded)!\n",
+				       GMessage("Warning: failed adding CDS segment %ld-%ld for %s (discarded)!\n",
 				    		   gffline.cdss[i].start, gffline.cdss[i].end, gffID);
 
 				}
@@ -1382,11 +1382,11 @@ GffObj::GffObj(GffReader &gfrd, GffLine& gffline):
 BEDLine* GffReader::nextBEDLine() {
  if (bedline!=NULL) return bedline; //caller should free gffline after processing
  while (bedline==NULL) {
-	int llen=0;
+	long int llen=0;
 	buflen=GFF_LINELEN-1;
 	char* l=fgetline(linebuf, buflen, fh, &fpos, &llen);
 	if (l==NULL) return NULL;
-	int ns=0; //first nonspace position
+	long int ns=0; //first nonspace position
 	while (l[ns]!=0 && isspace(l[ns])) ns++;
 	if (l[ns]=='#' || llen<7) continue;
 	bedline=new BEDLine(this, l);
@@ -1403,7 +1403,7 @@ BEDLine* GffReader::nextBEDLine() {
 GffLine* GffReader::nextGffLine() {
  if (gffline!=NULL) return gffline; //caller should free gffline after processing
  while (gffline==NULL) {
-    int llen=0;
+    long int llen=0;
     buflen=GFF_LINELEN-1;
     char* l=fgetline(linebuf, buflen, fh, &fpos, &llen);
     if (l==NULL) {
@@ -1412,7 +1412,7 @@ GffLine* GffReader::nextGffLine() {
 #ifdef CUFFLINKS
      _crc_result.process_bytes( linebuf, llen );
 #endif
-    int ns=0; //first nonspace position
+    long int ns=0; //first nonspace position
     bool commentLine=false;
     while (l[ns]!=0 && isspace(l[ns])) ns++;
     if (l[ns]=='#') {
@@ -1445,7 +1445,7 @@ return gffline;
 char* GffReader::gfoBuildId(const char* id, const char* ctg) {
 //caller must free the returned pointer
  char* buf=NULL;
- int idlen=strlen(id);
+ long int idlen=strlen(id);
  GMALLOC(buf, idlen+strlen(ctg)+2);
  strcpy(buf, id);
  buf[idlen]='~';
@@ -1457,18 +1457,18 @@ GffObj* GffReader::gfoAdd(GffObj* gfo) {
  GPVec<GffObj>* glst=phash.Find(gfo->gffID);
  if (glst==NULL)
 	 glst=new GPVec<GffObj>(false);
- int i=glst->Add(gfo);
+ long int i=glst->Add(gfo);
  phash.Add(gfo->gffID, glst);
  return glst->Get(i);
 }
 
 GffObj* GffReader::gfoAdd(GPVec<GffObj>& glst, GffObj* gfo) {
- int i=glst.Add(gfo);
+ long int i=glst.Add(gfo);
  return glst[i];
 }
 
 GffObj* GffReader::gfoReplace(GPVec<GffObj>& glst, GffObj* gfo, GffObj* toreplace) {
- for (int i=0;i<glst.Count();++i) {
+ for (long int i=0;i<glst.Count();++i) {
 	 if (glst[i]==toreplace) {
 		 //glst.Put(i,gfo);
 		 glst[i]=gfo;
@@ -1484,7 +1484,7 @@ bool GffReader::pFind(const char* id, GPVec<GffObj>*& glst) {
 }
 
 GffObj* GffReader::gfoFind(const char* id, GPVec<GffObj>*& glst,
-		const char* ctg, char strand, uint start, uint end) {
+		const char* ctg, char strand, uint64 start, uint64 end) {
 	GPVec<GffObj>* gl=NULL;
 	if (glst) {
 		gl=glst;
@@ -1493,14 +1493,14 @@ GffObj* GffReader::gfoFind(const char* id, GPVec<GffObj>*& glst,
 	}
 	GffObj* gh=NULL;
 	if (gl) {
-		for (int i=0;i<gl->Count();i++) {
+		for (long int i=0;i<gl->Count();i++) {
 			GffObj& gfo = *(gl->Get(i));
 			if (ctg!=NULL && strcmp(ctg, gfo.getGSeqName())!=0)
 				continue;
 			if (strand && gfo.strand!='.' && strand != gfo.strand)
 				continue;
 			if (start>0) {
-				if (abs((int)start-(int)gfo.start)> (int)GFF_MAX_LOCUS)
+				if (abs((long int)start-(long int)gfo.start)> (long int)GFF_MAX_LOCUS)
 					continue;
 				if (end>0 && (gfo.start>end || gfo.end<start))
 					continue;
@@ -1589,22 +1589,22 @@ bool GffReader::readExonFeature(GffObj* prevgfo, GffLine* gffline, GHash<CNonExo
 			prevgfo->strand=gffline->strand;
 		}
 		else {
-			GMessage("Error at %s (%c): exon %d-%d (%c) found on different strand; discarded.\n",
+			GMessage("Error at %s (%c): exon %ld-%ld (%c) found on different strand; discarded.\n",
 					prevgfo->gffID, prevgfo->strand, gffline->fstart, gffline->fend, gffline->strand,
 					prevgfo->getGSeqName());
 			return true;
 		}
 	}
-	int gdist=(gffline->fstart>prevgfo->end) ? gffline->fstart-prevgfo->end :
+	long int gdist=(gffline->fstart>prevgfo->end) ? gffline->fstart-prevgfo->end :
 			((gffline->fend<prevgfo->start)? prevgfo->start-gffline->fend :
 					0 );
-	if (gdist>(int)GFF_MAX_LOCUS) { //too far apart, most likely this is a duplicate ID
+	if (gdist>(long int)GFF_MAX_LOCUS) { //too far apart, most likely this is a duplicate ID
 		GMessage("Error: duplicate GFF ID '%s' (or exons too far apart)!\n",prevgfo->gffID);
 		//validation_errors = true;
 		r=false;
 		if (!gff_warns) exit(1);
 	}
-	int eidx=prevgfo->readExon(*this, *gffline);
+	long int eidx=prevgfo->readExon(*this, *gffline);
 	if (pex!=NULL && eidx>=0) {
 		//if (eidx==0 && gffline->exontype>0) prevgfo->isTranscript(true);
 		if (gffline->ID!=NULL && gffline->exontype==exgffNone)
@@ -1616,7 +1616,7 @@ bool GffReader::readExonFeature(GffObj* prevgfo, GffLine* gffline, GHash<CNonExo
 CNonExon* GffReader::subfPoolCheck(GffLine* gffline, GHash<CNonExon*>& pex, char*& subp_name) {
   CNonExon* subp=NULL;
   subp_name=NULL;
-  for (int i=0;i<gffline->num_parents;i++) {
+  for (long int i=0;i<gffline->num_parents;i++) {
     if (transcripts_Only && discarded_ids.Find(gffline->parents[i])!=NULL)
         continue;
     subp_name=gfoBuildId(gffline->parents[i], gffline->gseqname); //e.g. mRNA name
@@ -1746,7 +1746,7 @@ void GffReader::readAll() {
 				//create a separate entry (true discontinuous feature?)
 				prevseen=newGffRec(bedline, prevgflst);
 				if (gff_warns) {
-					GMessage("Warning: duplicate BED feature ID %s (%d-%d) (discontinuous feature?)\n",
+					GMessage("Warning: duplicate BED feature ID %s (%ld-%ld) (discontinuous feature?)\n",
 							bedline->ID, bedline->fstart, bedline->fend);
 				}
 			}
@@ -1784,7 +1784,7 @@ void GffReader::readAll() {
 						if (prevseen->overlap(gffline->fstart, gffline->fend) && !gtf_gene_dupID) {
 							//in some GTFs a gene ID may actually be the same with the parented transcript ID (thanks)
 							//overlapping feature with same ID is going too far
-							GMessage("Error: discarding overlapping duplicate %s feature (%d-%d) with ID=%s\n", gffline->ftype,
+							GMessage("Error: discarding overlapping duplicate %s feature (%ld-%ld) with ID=%s\n", gffline->ftype,
 									gffline->fstart, gffline->fend, gffline->ID);
 							//validation_errors = true;
 							if (gff_warns) { //validation intent: just skip the feature, allow the user to see other errors
@@ -1802,7 +1802,7 @@ void GffReader::readAll() {
 							//create a separate entry (true discontinuous feature)
 							prevseen=newGffRec(gffline, prevseen->parent, NULL, prevgflst);
 							if (gff_warns) {
-								GMessage("Warning: duplicate feature ID %s (%d-%d) (discontinuous feature?)\n",
+								GMessage("Warning: duplicate feature ID %s (%ld-%ld) (discontinuous feature?)\n",
 										gffline->ID, gffline->fstart, gffline->fend);
 							}
 						}
@@ -1822,10 +1822,10 @@ void GffReader::readAll() {
 				else {
 					GffObj* newgfo=prevseen;
 					GPVec<GffObj>* newgflst=NULL;
-					GVec<int> kparents; //kept parents (non-discarded)
+					GVec<long int> kparents; //kept parents (non-discarded)
 					GVec< GPVec<GffObj>* > kgflst(false);
 					GPVec<GffObj>* gflst0=NULL;
-					for (int i=0;i<gffline->num_parents;i++) {
+					for (long int i=0;i<gffline->num_parents;i++) {
 						newgflst=NULL;
 						//if (transcriptsOnly && (
 						if (discarded_ids.Find(gffline->parents[i])!=NULL) continue;
@@ -1839,8 +1839,8 @@ void GffReader::readAll() {
 						kparents.cAdd(0);
 						kgflst.Add(gflst0);
 					}
-					for (int k=0;k<kparents.Count();k++) {
-						int i=kparents[k];
+					for (long int k=0;k<kparents.Count();k++) {
+						long int i=kparents[k];
 						newgflst=kgflst[k];
 						GffObj* parentgfo=NULL;
 						if (gffline->is_transcript || gffline->exontype==exgffNone) {//likely a transcript
@@ -1936,7 +1936,7 @@ void GffReader::readAll() {
 
 void GfList::finalize(GffReader* gfr) { //if set, enforce sort by locus
   GList<GffObj> discarded(false,true,false);
-  for (int i=0;i<Count();i++) {
+  for (long int i=0;i<Count();i++) {
     //finalize the parsing of each GffObj
     fList[i]->finalize(gfr);
     if (fList[i]->isDiscarded()) {
@@ -1944,7 +1944,7 @@ void GfList::finalize(GffReader* gfr) { //if set, enforce sort by locus
        //inform parent that thiis child is removed
        if (fList[i]->parent!=NULL) {
     	   GPVec<GffObj>& pchildren=fList[i]->parent->children;
-    	   for (int c=0;c<pchildren.Count();c++) {
+    	   for (long int c=0;c<pchildren.Count();c++) {
     		   if (pchildren[c]==fList[i]) {
     			   pchildren.Delete(c);
     			   break;
@@ -1952,7 +1952,7 @@ void GfList::finalize(GffReader* gfr) { //if set, enforce sort by locus
     	   }
        }
        if (fList[i]->children.Count()>0) { //inform children that the parent was removed
-      	 for (int c=0;c<fList[i]->children.Count();c++) {
+      	 for (long int c=0;c<fList[i]->children.Count();c++) {
       		 fList[i]->children[c]->parent=NULL;
       		 if (gfr->keep_Attrs)
       			 //inherit the attributes of discarded parent (e.g. pseudo=true; )
@@ -1976,14 +1976,14 @@ void GfList::finalize(GffReader* gfr) { //if set, enforce sort by locus
 
 bool GffObj::reduceExonAttrs(GList<GffExon>& segs) {
 	bool attrs_discarded=false;
-	for (int a=0;a<segs[0]->attrs->Count();a++) {
-		int attr_id=segs[0]->attrs->Get(a)->attr_id;
+	for (long int a=0;a<segs[0]->attrs->Count();a++) {
+		long int attr_id=segs[0]->attrs->Get(a)->attr_id;
 		char* attr_name=names->attrs.getName(attr_id);
 		char* attr_val =segs[0]->attrs->Get(a)->attr_val;
 		bool sameExonAttr=true;
 		bool discardAll=(GstrEq("exon_id", attr_name) || GstrEq("exon_number", attr_name));
 		if (!discardAll)
-			for (int i=1;i<segs.Count();i++) {
+			for (long int i=1;i<segs.Count();i++) {
 				char* ov=segs[i]->getAttr(attr_id);
 				if (ov==NULL || (strcmp(ov,attr_val)!=0)) {
 					sameExonAttr=false;
@@ -2019,7 +2019,7 @@ bool GffObj::reduceExonAttrs(GList<GffExon>& segs) {
 						this->addAttr(attr_name, attr_val);
 				}
 			}
-			for (int i=1;i<segs.Count();i++) {
+			for (long int i=1;i<segs.Count();i++) {
 				removeExonAttr(*(segs[i]), attr_id);
 			}
 			segs[0]->attrs->freeItem(a);
@@ -2029,7 +2029,7 @@ bool GffObj::reduceExonAttrs(GList<GffExon>& segs) {
 	return attrs_discarded;
 }
 //return the segs index of segment containing coord:
-int GffObj::whichExon(uint coord, GList<GffExon>* segs) {
+long int GffObj::whichExon(uint64 coord, GList<GffExon>* segs) {
 	 //segs MUST be sorted by GSeg order (start coordinate)
 	if (segs==NULL) segs=&exons;
 	if (segs->Count()==0) return -1;
@@ -2037,15 +2037,15 @@ int GffObj::whichExon(uint coord, GList<GffExon>* segs) {
 		return -1;
 	if (segs->Count()<6) {
 		//simple scan
-		for (int i=0;i<segs->Count();i++)
+		for (long int i=0;i<segs->Count();i++)
 			if ((*segs)[i]->overlap(coord))
 				return i;
 		return -1;
 	}
 	else { //use quick search
-		int i=0;
-		int l=0; //lower boundary
-		int h=segs->Count()-1; //higher boundary
+		long int i=0;
+		long int l=0; //lower boundary
+		long int h=segs->Count()-1; //higher boundary
 		while (l<=h) {
 			i = (l+h) >> 1; //range midpoint
 			if (coord > segs->Get(i)->end)
@@ -2064,19 +2064,19 @@ int GffObj::whichExon(uint coord, GList<GffExon>* segs) {
 
 bool GffObj::processGeneSegments(GffReader* gfr) {
 	/* procedure:
-	 1)store the info about any X_gene_segment entries in a GVec<int>
+	 1)store the info about any X_gene_segment entries in a GVec<long int>
 	     (just storing their index in gene->children[] list)
      2)for each CDS, group them by ID in GHash<GeneCDSChain> (and a GPVec<GeneCDSChain> for storage)
      3)for each GeneCDSChain, collect _gene_segments having a containment-relationship and rank them by lowest noncov
      4)for each GeneCDSChain, pick best _gene_segment match (if any) and transfer CDSs to it
 	*/
-    GVec<int> geneSegs; //X_gene_segment features (children transcripts of this gene)
+    GVec<long int> geneSegs; //X_gene_segment features (children transcripts of this gene)
     GHashMap<const char*, GeneCDSChain*> cdsChainById(false); // hash of CDS chains: CDS feature grouped by ID
     GPVec<GeneCDSChain> cdsChains; // CDS chains storage
 	if (cdss==NULL || cdss->Count()==0 || children.Count()==0)
 		return false; //we shouldn't be here
 	//check if we have any _gene_segment children for this gene
-    for (int i=0;i<children.Count();i++)
+    for (long int i=0;i<children.Count();i++)
     	if (children[i]->flag_GENE_SEGMENT) {
     		if (children[i]->hasCDS() || children[i]->cdss!=NULL) {
     			GMessage("Warning: will not transfer CDS from %s to gene_segment %s which already has its own\n",
@@ -2091,7 +2091,7 @@ bool GffObj::processGeneSegments(GffReader* gfr) {
        return false; //nothing to do
     }
     //group CDSs into CDS chains by their ID:
-    for (int i=0;i<cdss->Count();i++) {
+    for (long int i=0;i<cdss->Count();i++) {
     	char* id=(char*)(cdss->Get(i)->uptr);
     	if (id==NULL) continue; //should never happen
     	GeneCDSChain *gcc=cdsChainById.Find(id);
@@ -2103,29 +2103,29 @@ bool GffObj::processGeneSegments(GffReader* gfr) {
     	     cdsChainById.Add(id, gcc);
     	}
     }
-    for (int i=0;i<cdss->Count();i++) {
+    for (long int i=0;i<cdss->Count();i++) {
  	   GFREE(cdss->Get(i)->uptr); //no CDS ID no longer needed
     }
 
     //collect _gene_segment containers for each CDS chain
-    int cds_moved=0;
-    for (int i=0;i<cdsChains.Count();i++) {
+    long int cds_moved=0;
+    for (long int i=0;i<cdsChains.Count();i++) {
     	GeneCDSChain &gc=*(cdsChains[i]);
-        for (int si=0;si<geneSegs.Count();si++) {
+        for (long int si=0;si<geneSegs.Count();si++) {
         	GffObj& t=*(children[geneSegs[si]]);
         	//if (t.hasCDS() || t.cdss!=NULL) continue; //already transferred
-        	int novl=-1;
+        	long int novl=-1;
         	if (gc.containedBy(t, novl))
         		gc.addMatch(geneSegs[si], novl, si);
         }
         //-- assess the collected matches for this CDS chain:
         if (gc.mxs.Count()==0) {
-    		GMessage("Warning: could not find the corresponding gene segment for CDS chain %d-%d of gene %s\n",
+    		GMessage("Warning: could not find the corresponding gene segment for CDS chain %ld-%ld of gene %s\n",
     		    				gc.start, gc.end, gffID);
         	continue;
         }
         GffObj* t=children[gc.mxs.First().child_idx];
-		for (int c=0;c<gc.cdsList.Count();c++) {
+		for (long int c=0;c<gc.cdsList.Count();c++) {
 			t->transferCDS(cdss->Get(gc.cdsList[c].idx));
 			cdss->Forget(gc.cdsList[c].idx);
 			cds_moved++;
@@ -2175,7 +2175,7 @@ GffObj* GffObj::finalize(GffReader* gfr) {
 		}
 	}
 	if (cdss!=NULL && isGene()) //in case we stored IDs for gene_segment features
-		for (int i=0;i<cdss->Count();i++) {
+		for (long int i=0;i<cdss->Count();i++) {
 			GFREE(cdss->Get(i)->uptr);
 		}
 	if (gfr->transcripts_Only && !isTranscript() &&
@@ -2201,7 +2201,7 @@ GffObj* GffObj::finalize(GffReader* gfr) {
 		CDphase=(strand=='-')? cdss->Last()->phase : cdss->First()->phase;
 		bool updatePhase=(CDphase=='.' || CDphase==0);
 		if (!updatePhase)
-			for (int i=0;i<cdss->Count();++i)
+			for (long int i=0;i<cdss->Count();++i)
 				if ((*cdss)[i]->phase<'0') {
 					updatePhase=true;
 					break;
@@ -2209,9 +2209,9 @@ GffObj* GffObj::finalize(GffReader* gfr) {
 		if (updatePhase) updateCDSPhase(*cdss);
 		//there are GFFs out there which only provide UTR and CDS records instead of full exons
 		//so make sure we add all CDS segments to exons, if they are not already there
-		for (int i=0;i<cdss->Count();++i) {
-			int eidx=addExon((*cdss)[i]->start, (*cdss)[i]->end, exgffExon, 0, (*cdss)[i]->score);
-			if (eidx<0) GError("Error: could not reconcile CDS %d-%d with exons of transcript %s\n",
+		for (long int i=0;i<cdss->Count();++i) {
+			long int eidx=addExon((*cdss)[i]->start, (*cdss)[i]->end, exgffExon, 0, (*cdss)[i]->score);
+			if (eidx<0) GError("Error: could not reconcile CDS %ld-%ld with exons of transcript %s\n",
 					(*cdss)[i]->start, (*cdss)[i]->end, gffID);
 		}
 	}
@@ -2241,14 +2241,14 @@ GffObj* GffObj::finalize(GffReader* gfr) {
 	//merge close exons if requested
 	if (exons.Count()>0 && isTranscript()) {
 		if (gfr->merge_CloseExons) {
-			for (int i=0;i<exons.Count()-1;i++) {
-				int ni=i+1;
-				uint mend=exons[i]->end;
+			for (long int i=0;i<exons.Count()-1;i++) {
+				long int ni=i+1;
+				uint64 mend=exons[i]->end;
 				while (ni<exons.Count()) {
-					int dist=(int)(exons[ni]->start-mend-1); //<0 = overlap, 0 = adjacent, >0 = bases apart
+					long int dist=(long int)(exons[ni]->start-mend-1); //<0 = overlap, 0 = adjacent, >0 = bases apart
 					if (dist>GFF_MIN_INTRON) break; //no merging with next segment
 					if (gfr!=NULL && gfr->gff_warns && dist!=0 && (exons[ni]->exontype!=exgffUTR && exons[i]->exontype!=exgffUTR)) {
-						GMessage("Warning: merging adjacent/overlapping segments (distance=%d) of %s on %s (%d-%d, %d-%d)\n",
+						GMessage("Warning: merging adjacent/overlapping segments (distance=%ld) of %s on %s (%ld-%ld, %ld-%ld)\n",
 								dist, gffID, getGSeqName(), exons[i]->start, exons[i]->end,exons[ni]->start, exons[ni]->end);
 					}
 					mend=exons[ni]->end;
@@ -2296,16 +2296,16 @@ GffObj* GffObj::finalize(GffReader* gfr) {
 	}
 	//-- update covlen
 	covlen=0;
-	for (int i=0;i<exons.Count();++i) covlen+=exons[i]->len();
+	for (long int i=0;i<exons.Count();++i) covlen+=exons[i]->len();
 	//-- check if CDS segments are different from exons and thus worth keeping separately in cdss
 	if (cdss!=NULL && cdss->Count()>0) {
 		bool cds_exComp=true; //CDSs are exon-compatible (no need to keep them separately)
 		if (cdss->Count()==1) {
 			//check that the CDS segment is within a single exon
-			int start_eidx=-1;
-			int end_eidx=-1;
-			for (int i=0;i<exons.Count();i++) {
-				//GMessage("[DBG:] checking if CDS %d-%d is within exon %d-%d\n", CDstart, CDend, exons[i]->start,
+			long int start_eidx=-1;
+			long int end_eidx=-1;
+			for (long int i=0;i<exons.Count();i++) {
+				//GMessage("[DBG:] checking if CDS %ld-%ld is within exon %ld-%ld\n", CDstart, CDend, exons[i]->start,
 				//		exons[i]->end);
 				if (CDstart>=exons[i]->start && CDstart<=exons[i]->end) {
 					start_eidx=i;
@@ -2316,7 +2316,7 @@ GffObj* GffObj::finalize(GffReader* gfr) {
 				if (start_eidx>=0 && end_eidx>=0) break;
 			}
 			cds_exComp=(start_eidx==end_eidx && start_eidx>=0);
-			if (!cds_exComp) GMessage("Warning: transcript %s has incorrect CDS segment definition (%d-%d)!\n",
+			if (!cds_exComp) GMessage("Warning: transcript %s has incorrect CDS segment definition (%ld-%ld)!\n",
 					gffID, CDstart, CDend);
 			cds_exComp=true; //just to free cdss, even though it's wrong
 		} else {
@@ -2324,10 +2324,10 @@ GffObj* GffObj::finalize(GffReader* gfr) {
 				cds_exComp=false;
 			} else { //2 or more CDS segments
 				//CDSs should be intron compatible with exons, and CDS ends should be within exons
-				int imax=exons.Count()-1;
-				int jmax=cdss->Count()-1;
-				int i=0;
-				int j=0;
+				long int imax=exons.Count()-1;
+				long int jmax=cdss->Count()-1;
+				long int i=0;
+				long int j=0;
 				//find which exon has CDstart
 				for (i=0;i<=imax;++i)
 					if (CDstart>=exons[i]->start
@@ -2352,14 +2352,14 @@ GffObj* GffObj::finalize(GffReader* gfr) {
 		} //multiple CDS segments
 		if (cds_exComp) {
 			if (isCDSOnly() && cdss->Count()==exons.Count())
-				for (int i=0;i<cdss->Count();i++)
+				for (long int i=0;i<cdss->Count();i++)
 					exons[i]->phase=cdss->Get(i)->phase;
 			if (gfr->keep_Attrs && !gfr->noExonAttrs) {
-				int eidx=whichExon((*cdss)[0]->start, &exons);
+				long int eidx=whichExon((*cdss)[0]->start, &exons);
 				if (eidx<0)
 					GError("Error finding CDS coordinate inside exons (?) for %s\n",
 						    gffID);
-				for (int i=0;i<cdss->Count();i++) {
+				for (long int i=0;i<cdss->Count();i++) {
 					if (isCDSOnly()) //eidx should be the same with i
 						exons[eidx]->phase=cdss->Get(i)->phase;
 					if ((*cdss)[i]->attrs!=NULL && (*cdss)[i]->attrs->Count()>0) {
@@ -2405,9 +2405,9 @@ GffObj* GffObj::finalize(GffReader* gfr) {
 
 void GffObj::printExonList(FILE* fout) {
 	//print comma delimited list of exon intervals
-	for (int i=0;i<exons.Count();++i) {
+	for (long int i=0;i<exons.Count();++i) {
 		if (i>0) fprintf(fout, ",");
-		fprintf(fout, "%d-%d",exons[i]->start, exons[i]->end);
+		fprintf(fout, "%ld-%ld",exons[i]->start, exons[i]->end);
 	}
 }
 
@@ -2416,13 +2416,13 @@ void GffObj::printCDSList(FILE* fout) {
 	if (!hasCDS()) return;
 	GVec<GffExon> cds;
 	this->getCDSegs(cds); //also uses/prepares the CDS phase for each CDS segment
-	for (int i=0;i<cds.Count();i++) {
+	for (long int i=0;i<cds.Count();i++) {
 		if (i>0) fprintf(fout, ",");
-		fprintf(fout, "%d-%d", cds[i].start, cds[i].end);
+		fprintf(fout, "%ld-%ld", cds[i].start, cds[i].end);
 	}
 }
 
-void BED_addAttribute(FILE* fout, int& acc, const char* format,... ) {
+void BED_addAttribute(FILE* fout, long int& acc, const char* format,... ) {
 	++acc;
 	if (acc==1) fprintf(fout, "\t");
 	       else fprintf(fout, ";");
@@ -2434,35 +2434,35 @@ void BED_addAttribute(FILE* fout, int& acc, const char* format,... ) {
 
 void GffObj::printBED(FILE* fout, bool cvtChars) {
 //print a BED-12 line + GFF3 attributes in 13th field
- const int DBUF_LEN=1024; //there should not be attribute values longer than 1K!
+ const long int DBUF_LEN=1024; //there should not be attribute values longer than 1K!
  char dbuf[DBUF_LEN];
 
- int cd_start=CDstart>0? CDstart-1 : start-1;
- int cd_end=CDend>0 ? CDend : end;
+ long int cd_start=CDstart>0? CDstart-1 : start-1;
+ long int cd_end=CDend>0 ? CDend : end;
  char cdphase=(CDphase>0) ? CDphase : '0';
- fprintf(fout, "%s\t%d\t%d\t%s\t%d\t%c\t%d\t%d\t%c,0,0", getGSeqName(), start-1, end, getID(),
+ fprintf(fout, "%s\t%ld\t%ld\t%s\t%d\t%c\t%ld\t%ld\t%c,0,0", getGSeqName(), start-1, end, getID(),
 		 100, strand, cd_start, cd_end, cdphase);
  if (exons.Count()>0) {
-	 int i;
-	 fprintf(fout, "\t%d\t", exons.Count());
+	 long int i;
+	 fprintf(fout, "\t%ld\t", exons.Count());
 	 for (i=0;i<exons.Count();++i)
-		 fprintf(fout,"%d,",exons[i]->len());
+		 fprintf(fout,"%ld,",exons[i]->len());
 	 fprintf(fout, "\t");
 	 for (i=0;i<exons.Count();++i)
-		 fprintf(fout,"%d,",exons[i]->start-start);
+		 fprintf(fout,"%ld,",exons[i]->start-start);
  } else { //no-exon feature(!), shouldn't happen
-	 fprintf(fout, "\t1\t%d,\t0,", len());
+	 fprintf(fout, "\t1\t%ld,\t0,", len());
  }
  //now add the GFF3 attributes for in the 13th field
- int numattrs=0;
- if (CDstart>0) BED_addAttribute(fout, numattrs,"CDS=%d:%d",CDstart-1, CDend);
+ long int numattrs=0;
+ if (CDstart>0) BED_addAttribute(fout, numattrs,"CDS=%ld:%ld",CDstart-1, CDend);
  if (CDphase>0) BED_addAttribute(fout, numattrs,"CDSphase=%c", CDphase);
  if (geneID!=NULL)
 	 BED_addAttribute(fout, numattrs, "geneID=%s",geneID);
  if (gene_name!=NULL)
     fprintf(fout, ";gene_name=%s",gene_name);
  if (attrs!=NULL) {
-    for (int i=0;i<attrs->Count();i++) {
+    for (long int i=0;i<attrs->Count();i++) {
       const char* attrname=names->attrs.getName(attrs->Get(i)->attr_id);
       const char* attrval=attrs->Get(i)->attr_val;
       if (attrval==NULL || attrval[0]=='\0') {
@@ -2536,18 +2536,18 @@ void GffObj::copyAttrs(GffObj* from) { //typically from is the parent gene, and 
 		this->attrs=new GffAttrs();
 	}
 	//special RefSeq case
-	int desc_attr_id=names->attrs.getId("description"); //from gene
-	int prod_attr_id=names->attrs.getId("product"); //from transcript (this)
+	long int desc_attr_id=names->attrs.getId("description"); //from gene
+	long int prod_attr_id=names->attrs.getId("product"); //from transcript (this)
 	char* prod = (prod_attr_id>=0) ? this->attrs->getAttr(prod_attr_id) : NULL;
 
-	for (int i=0;i<from->attrs->Count();++i) {
+	for (long int i=0;i<from->attrs->Count();++i) {
 		//this->attrs->add_no_update(names, from->attrs->Get(i)->attr_id, from->attrs->Get(i)->attr_val);
-		int aid=from->attrs->Get(i)->attr_id;
+		long int aid=from->attrs->Get(i)->attr_id;
 		//special case for GenBank refseq genes vs transcripts:
 		if (prod && aid==desc_attr_id && strcmp(from->attrs->getAttr(desc_attr_id), prod)==0)
 			continue; //skip description if product already there and the same
 		bool haveit=false;
-		for (int ai=0;ai<this->attrs->Count();++ai) {
+		for (long int ai=0;ai<this->attrs->Count();++ai) {
 			//do we have it already?
 			if (aid==this->attrs->Get(ai)->attr_id) {
 				haveit=true;
@@ -2561,7 +2561,7 @@ void GffObj::copyAttrs(GffObj* from) { //typically from is the parent gene, and 
 
 void GffObj::setFeatureName(const char* feature) {
  //change the feature name/type for a transcript
- int fid=names->feats.addName(feature);
+ long int fid=names->feats.addName(feature);
  if (monoFeature() && exons.Count()>0)
     this->subftype_id=fid;
  this->ftype_id=fid;
@@ -2569,16 +2569,16 @@ void GffObj::setFeatureName(const char* feature) {
 
 void GffObj::setRefName(const char* newname) {
  //change the feature name/type for a transcript
- int rid=names->gseqs.addName(newname);
+ long int rid=names->gseqs.addName(newname);
  this->gseq_id=rid;
 }
 
-int GffObj::removeAttrs(GStrSet<>& attrSet) {
+long int GffObj::removeAttrs(GStrSet<>& attrSet) {
 	//remove attributes NOT found in given set of attribute names
 	if (this->attrs==NULL || attrSet.Count()==0) return 0;
-	int delcount=0;
-	for (int i=0;i<this->attrs->Count();i++) {
-	    int aid=this->attrs->Get(i)->attr_id;
+	long int delcount=0;
+	for (long int i=0;i<this->attrs->Count();i++) {
+	    long int aid=this->attrs->Get(i)->attr_id;
 	    if (!attrSet.hasKey(this->names->attrs.Get(aid)->name)) {
 	        delcount++;
 	        this->attrs->freeItem(i);
@@ -2588,12 +2588,12 @@ int GffObj::removeAttrs(GStrSet<>& attrSet) {
 	return delcount;
 }
 
-int GffObj::removeAttr(const char* attrname, const char* attrval) {
+long int GffObj::removeAttr(const char* attrname, const char* attrval) {
   if (this->attrs==NULL || attrname==NULL || attrname[0]==0) return 0;
-  int aid=this->names->attrs.getId(attrname);
+  long int aid=this->names->attrs.getId(attrname);
   if (aid<0) return 0;
-  int delcount=0;  //could be more than one ?
-  for (int i=0;i<this->attrs->Count();i++) {
+  long int delcount=0;  //could be more than one ?
+  for (long int i=0;i<this->attrs->Count();i++) {
      if (aid==this->attrs->Get(i)->attr_id) {
        if (attrval==NULL ||
           strcmp(attrval, this->attrs->Get(i)->attr_val)==0) {
@@ -2606,10 +2606,10 @@ int GffObj::removeAttr(const char* attrname, const char* attrval) {
   return delcount;
 }
 
-int GffObj::removeAttr(int aid, const char* attrval) {
+long int GffObj::removeAttr(long int aid, const char* attrval) {
   if (this->attrs==NULL || aid<0) return 0;
-  int delcount=0;  //could be more than one ?
-  for (int i=0;i<this->attrs->Count();i++) {
+  long int delcount=0;  //could be more than one ?
+  for (long int i=0;i<this->attrs->Count();i++) {
      if (aid==this->attrs->Get(i)->attr_id) {
        if (attrval==NULL ||
           strcmp(attrval, this->attrs->Get(i)->attr_val)==0) {
@@ -2623,12 +2623,12 @@ int GffObj::removeAttr(int aid, const char* attrval) {
 }
 
 
-int GffObj::removeExonAttr(GffExon& exon, const char* attrname, const char* attrval) {
+long int GffObj::removeExonAttr(GffExon& exon, const char* attrname, const char* attrval) {
   if (exon.attrs==NULL || attrname==NULL || attrname[0]==0) return 0;
-  int aid=this->names->attrs.getId(attrname);
+  long int aid=this->names->attrs.getId(attrname);
   if (aid<0) return 0;
-  int delcount=0;  //could be more than one
-  for (int i=0;i<exon.attrs->Count();i++) {
+  long int delcount=0;  //could be more than one
+  for (long int i=0;i<exon.attrs->Count();i++) {
      if (aid==exon.attrs->Get(i)->attr_id) {
        if (attrval==NULL ||
           strcmp(attrval, exon.attrs->Get(i)->attr_val)==0) {
@@ -2641,10 +2641,10 @@ int GffObj::removeExonAttr(GffExon& exon, const char* attrname, const char* attr
   return delcount;
 }
 
-int GffObj::removeExonAttr(GffExon& exon, int aid, const char* attrval) {
+long int GffObj::removeExonAttr(GffExon& exon, long int aid, const char* attrval) {
   if (exon.attrs==NULL || aid<0) return 0;
-  int delcount=0;  //could be more than one
-  for (int i=0;i<exon.attrs->Count();i++) {
+  long int delcount=0;  //could be more than one
+  for (long int i=0;i<exon.attrs->Count();i++) {
      if (aid==exon.attrs->Get(i)->attr_id) {
        if (attrval==NULL ||
           strcmp(attrval, exon.attrs->Get(i)->attr_val)==0) {
@@ -2658,36 +2658,36 @@ int GffObj::removeExonAttr(GffExon& exon, int aid, const char* attrval) {
 }
 
 
-char* GffObj::getUnspliced(GFaSeqGet* faseq, int* rlen, GMapSegments* seglst) {
+char* GffObj::getUnspliced(GFaSeqGet* faseq, long int* rlen, GMapSegments* seglst) {
 
     if (faseq==NULL) { GMessage("Warning: getUnspliced(NULL,.. ) called!\n");
         return NULL;
     }
     //restore normal coordinates:
     if (exons.Count()==0) return NULL;
-    int fspan=end-start+1;
+    long int fspan=end-start+1;
     const char* gsubseq=faseq->subseq(start, fspan);
     if (gsubseq==NULL) {
-        GError("Error getting subseq for %s (%d..%d)!\n", gffID, start, end);
+        GError("Error getting subseq for %s (%ld..%ld)!\n", gffID, start, end);
     }
     char* unspliced=NULL;
 
-    int seqstart=exons.First()->start;
-    int seqend=exons.Last()->end;
+    long int seqstart=exons.First()->start;
+    long int seqend=exons.Last()->end;
 
-    int unsplicedlen = 0;
+    long int unsplicedlen = 0;
     if (seglst)
     	seglst->Clear(strand);
     unsplicedlen += seqend - seqstart + 1;
 
     GMALLOC(unspliced, unsplicedlen+1); //allocate more here
-    //uint seqstart, seqend;
-    int s = 0; //resulting nucleotide counter
+    //uint64 seqstart, seqend;
+    long int s = 0; //resulting nucleotide counter
     if (strand=='-')
     {
         if (seglst!=NULL)
             seglst->add(s+1,s+1+seqend-seqstart, seqstart, seqend);
-        for (int i=seqend;i>=seqstart;i--)   {
+        for (long int i=seqend;i>=seqstart;i--)   {
             unspliced[s] = ntComplement(gsubseq[i-start]);
             s++;
         }//for each nt
@@ -2696,7 +2696,7 @@ char* GffObj::getUnspliced(GFaSeqGet* faseq, int* rlen, GMapSegments* seglst) {
       // + strand
         if (seglst!=NULL)
             seglst->add(s+1,s+1+seqend-seqstart, seqstart, seqend);
-        for (int i=seqstart;i<=seqend;i++) {
+        for (long int i=seqstart;i<=seqend;i++) {
             unspliced[s]=gsubseq[i-start];
             s++;
         }//for each nt
@@ -2707,7 +2707,7 @@ char* GffObj::getUnspliced(GFaSeqGet* faseq, int* rlen, GMapSegments* seglst) {
     return unspliced;
 }
 
- void GffObj::addPadding(int padLeft, int padRight) {
+ void GffObj::addPadding(long int padLeft, long int padRight) {
 	 this->start-=padLeft;
 	 this->end+=padRight;
 	 if (exons.Count()>0) {
@@ -2717,7 +2717,7 @@ char* GffObj::getUnspliced(GFaSeqGet* faseq, int* rlen, GMapSegments* seglst) {
 	 covlen+=padLeft+padRight;
  }
 
- void GffObj::removePadding(int padLeft, int padRight) {
+ void GffObj::removePadding(long int padLeft, long int padRight) {
 	 this->start+=padLeft;
 	 this->end-=padRight;
 	 if (exons.Count()>0) {
@@ -2727,7 +2727,7 @@ char* GffObj::getUnspliced(GFaSeqGet* faseq, int* rlen, GMapSegments* seglst) {
 	 covlen-=padLeft+padRight;
  }
 
-char* GffObj::getSpliced(GFaSeqGet* faseq, bool CDSonly, int* rlen, uint* cds_start, uint* cds_end,
+char* GffObj::getSpliced(GFaSeqGet* faseq, bool CDSonly, long int* rlen, uint64* cds_start, uint64* cds_end,
           GMapSegments* seglst, bool cds_open) {
 	//cds_open only makes sense when CDSonly is true by overriding CDS 3'end such that the end of
 	//the sequence beyond the 3' CDS end is also returned (the 3' UTR is appended to the CDS)
@@ -2743,21 +2743,21 @@ char* GffObj::getSpliced(GFaSeqGet* faseq, bool CDSonly, int* rlen, uint* cds_st
   if (CDSonly && this->cdss!=NULL)
 	  xsegs=this->cdss;
   if (xsegs->Count()==0) return NULL;
-  int fspan=end-start+1;
+  long int fspan=end-start+1;
   const char* gsubseq=faseq->subseq(start, fspan);
   if (gsubseq==NULL) {
-        GError("Error getting subseq for %s (%d..%d)!\n", gffID, start, end);
+        GError("Error getting subseq for %s (%ld..%ld)!\n", gffID, start, end);
   }
-  if (fspan<(int)(end-start+1)) {
+  if (fspan<(long int)(end-start+1)) {
 	  //special case: stop coordinate was extended past the gseq length, must adjust
-     int endadj=end-start+1-fspan;
-     uint prevend=end;
+     long int endadj=end-start+1-fspan;
+     uint64 prevend=end;
      end-=endadj;
      if (CDend>end) CDend=end;
      if (xsegs->Last()->end>end) {
          xsegs->Last()->end=end; //this could be trouble if exon start is also > end
          if (xsegs->Last()->start>xsegs->Last()->end) {
-            GError("GffObj::getSpliced() error: improper genomic coordinate %d on %s for %s\n",
+            GError("GffObj::getSpliced() error: improper genomic coordinate %ld on %s for %s\n",
                   prevend,getGSeqName(), getID());
          }
          covlen-=endadj;
@@ -2765,13 +2765,13 @@ char* GffObj::getSpliced(GFaSeqGet* faseq, bool CDSonly, int* rlen, uint* cds_st
   }
   char* spliced=NULL;
   GMALLOC(spliced, covlen+1); //IMPORTANT: covlen must be correct here!
-  uint g_start=0, g_end=0;
-  int cdsadj=0;
+  uint64 g_start=0, g_end=0;
+  long int cdsadj=0;
   if (CDphase=='1' || CDphase=='2') {
       cdsadj=CDphase-'0';
   }
-  uint CDS_start=CDstart;
-  uint CDS_stop=CDend;
+  uint64 CDS_start=CDstart;
+  uint64 CDS_stop=CDend;
   if (cdsadj>0) {
      if (strand=='-') CDS_stop-=cdsadj;
      else CDS_start+=cdsadj;
@@ -2780,7 +2780,7 @@ char* GffObj::getSpliced(GFaSeqGet* faseq, bool CDSonly, int* rlen, uint* cds_st
     g_start=CDS_start;
     g_end=CDS_stop;
     if (g_end-g_start<3)
-    	 GMessage("Warning: CDS %d-%d too short for %s, check your data.\n",
+    	 GMessage("Warning: CDS %ld-%ld too short for %s, check your data.\n",
     			 g_start, g_end, gffID);
   } else { //all exon content, not just CDS
     g_start=xsegs->First()->start;
@@ -2788,15 +2788,15 @@ char* GffObj::getSpliced(GFaSeqGet* faseq, bool CDSonly, int* rlen, uint* cds_st
     cds_open=false; //override mistaken user request
   }
   if (seglst!=NULL) seglst->Clear(strand);
-  int s=0; //resulting nucleotide counter
+  long int s=0; //resulting nucleotide counter
   if (strand=='-') {
     if (cds_open) {// appending 3'UTR
     	g_start=xsegs->First()->start;
     	//CDS_start=g_start;
     }
-    for (int x=xsegs->Count()-1;x>=0;x--) {
-       uint sgstart=xsegs->Get(x)->start;
-       uint sgend=xsegs->Get(x)->end;
+    for (long int x=xsegs->Count()-1;x>=0;x--) {
+       uint64 sgstart=xsegs->Get(x)->start;
+       uint64 sgend=xsegs->Get(x)->end;
        if (g_end<sgstart || g_start>sgend) continue;
        if (g_start>=sgstart && g_start<=sgend)
           sgstart=g_start; //3' end within this segment
@@ -2804,7 +2804,7 @@ char* GffObj::getSpliced(GFaSeqGet* faseq, bool CDSonly, int* rlen, uint* cds_st
           sgend=g_end; //5' end within this segment
        if (seglst!=NULL)
           seglst->add(s+1,s+1+sgend-sgstart,sgend,sgstart);
-       for (uint i=sgend;i>=sgstart;i--) {
+       for (uint64 i=sgend;i>=sgstart;i--) {
          spliced[s] = ntComplement(gsubseq[i-start]);
          s++;
        }//for each nt
@@ -2824,9 +2824,9 @@ char* GffObj::getSpliced(GFaSeqGet* faseq, bool CDSonly, int* rlen, uint* cds_st
       	g_end=xsegs->Last()->end;
       	//CDS_stop=g_end;
     }
-    for (int x=0;x<xsegs->Count();x++) {
-      uint sgstart=xsegs->Get(x)->start;
-      uint sgend=xsegs->Get(x)->end;
+    for (long int x=0;x<xsegs->Count();x++) {
+      uint64 sgstart=xsegs->Get(x)->start;
+      uint64 sgend=xsegs->Get(x)->end;
       if (g_end<sgstart || g_start>sgend) continue;
       if (g_start>=sgstart && g_start<=sgend)
             sgstart=g_start; //seqstart within this segment
@@ -2834,7 +2834,7 @@ char* GffObj::getSpliced(GFaSeqGet* faseq, bool CDSonly, int* rlen, uint* cds_st
             sgend=g_end; //seqend within this segment
       if (seglst!=NULL)
           seglst->add(s+1,s+1+sgend-sgstart, sgstart, sgend);
-      for (uint i=sgstart;i<=sgend;i++) {
+      for (uint64 i=sgstart;i<=sgend;i++) {
           spliced[s]=gsubseq[i-start];
           s++;
       }//for each nt
@@ -2856,24 +2856,24 @@ char* GffObj::getSpliced(GFaSeqGet* faseq, bool CDSonly, int* rlen, uint* cds_st
 
 void GffObj::printSummary(FILE* fout) {
  if (fout==NULL) fout=stdout;
- fprintf(fout, "%s\t%c\t%d\t%d\t", gffID,
+ fprintf(fout, "%s\t%c\t%ld\t%ld\t", gffID,
           strand, start, end);
  gscore.print(fout);
  fprintf(fout, "\n");
 }
 //TODO we should also have an escapeChars function for some situations
 //when we want to write a GFF3 strictly compliant to the dang specification
-void GffObj::decodeHexChars(char* dbuf, const char* s, int maxlen) {
-	int dlen=0;
+void GffObj::decodeHexChars(char* dbuf, const char* s, long int maxlen) {
+	long int dlen=0;
 	dbuf[0]=0;
 	if (s==NULL) return;
 	for (const char* p=s;(*p)!=0 && dlen<maxlen;++p) {
 		if (p[0]=='%' && isxdigit(p[1]) && isxdigit(p[2])) {
-			int a=*(++p);
+			long int a=*(++p);
 			if (a>'Z') a^=0x20; //toupper()
 			if (a>'9') a=10+(a-'A');
 			      else a-='0';
-			int b=*(++p);
+			long int b=*(++p);
 			if (b>'Z') b^=0x20;
 			if (b>'9') b=10+(b-'A');
 			      else b-='0';
@@ -2900,7 +2900,7 @@ void GffObj::decodeHexChars(char* dbuf, const char* s, int maxlen) {
 }
 
 void GffObj::printGTab(FILE* fout, char** extraAttrs) {
-	fprintf(fout, "%s\t%c\t%d\t%d\t%s\t", this->getGSeqName(), this->strand,
+	fprintf(fout, "%s\t%c\t%ld\t%ld\t%s\t", this->getGSeqName(), this->strand,
 			this->start, this->end, this->getID());
 	if (exons.Count()) printExonList(fout);
 	else fprintf(fout, ".");
@@ -2908,7 +2908,7 @@ void GffObj::printGTab(FILE* fout, char** extraAttrs) {
 		//print a list of "attr=value;" pairs here as the last column
 		//for requested attributes
 		bool t1=true;
-		for (int i=0;extraAttrs[i]!=NULL;++i) {
+		for (long int i=0;extraAttrs[i]!=NULL;++i) {
 			const char* v=this->getAttr(extraAttrs[i]);
 			if (v==NULL) continue;
 			if (t1) { fprintf(fout, "\t"); t1=false; }
@@ -2920,7 +2920,7 @@ void GffObj::printGTab(FILE* fout, char** extraAttrs) {
 
 void GffObj::printGxfExon(FILE* fout, const char* tlabel, const char* gseqname, bool iscds,
                              GffExon* exon, bool gff3, bool cvtChars) {
-  const int DBUF_LEN=1024; //there should not be attribute values longer than 1K!
+  const long int DBUF_LEN=1024; //there should not be attribute values longer than 1K!
   char dbuf[DBUF_LEN];
   exon->score.sprint(dbuf);
   if (exon->phase==0 || !iscds) exon->phase='.';
@@ -2929,11 +2929,11 @@ void GffObj::printGxfExon(FILE* fout, const char* tlabel, const char* gseqname, 
   const char* attrval=NULL;
   if (gff3) {
     fprintf(fout,
-      "%s\t%s\t%s\t%d\t%d\t%s\t%c\t%c\tParent=%s",
+      "%s\t%s\t%s\t%ld\t%ld\t%s\t%c\t%c\tParent=%s",
       gseqname, tlabel, ftype, exon->start, exon->end, dbuf, strand,
 	  exon->phase, gffID);
     if (exon->attrs!=NULL) {
-      for (int i=0;i<exon->attrs->Count();i++) {
+      for (long int i=0;i<exon->attrs->Count();i++) {
         if (exon->attrs->Get(i)->cds!=iscds) continue;
         attrname=names->attrs.getName(exon->attrs->Get(i)->attr_id);
         if (cvtChars) {
@@ -2947,7 +2947,7 @@ void GffObj::printGxfExon(FILE* fout, const char* tlabel, const char* gseqname, 
     fprintf(fout, "\n");
     } //GFF3
   else {//GTF
-    fprintf(fout, "%s\t%s\t%s\t%d\t%d\t%s\t%c\t%c\ttranscript_id \"%s\";",
+    fprintf(fout, "%s\t%s\t%s\t%ld\t%ld\t%s\t%c\t%c\ttranscript_id \"%s\";",
            gseqname, tlabel, ftype, exon->start, exon->end, dbuf, strand, exon->phase, gffID);
     if (geneID)
       fprintf(fout," gene_id \"%s\";",geneID);
@@ -2957,7 +2957,7 @@ void GffObj::printGxfExon(FILE* fout, const char* tlabel, const char* gseqname, 
     if (exon->attrs!=NULL) {
        bool trId=false;
        bool gId=false;
-       for (int i=0;i<exon->attrs->Count();i++) {
+       for (long int i=0;i<exon->attrs->Count();i++) {
             if (exon->attrs->Get(i)->attr_val==NULL) continue;
             if (exon->attrs->Get(i)->cds!=iscds) continue;
             attrname=names->attrs.getName(exon->attrs->Get(i)->attr_id);
@@ -3000,7 +3000,7 @@ bool GffObj::printAttrs(FILE* fout,  const char* sep, bool GTFstyle, bool cvtCha
  //* this prints sep FIRST and then the list of attributes separated by sep
  //* does NOT print sep and newline at the end!
  // returns false if no attribute was printed at all
- const int DBUF_LEN=1024; //there should not be attribute values longer than 1K!
+ const long int DBUF_LEN=1024; //there should not be attribute values longer than 1K!
  char dbuf[DBUF_LEN];
  const char* prsep=sepFirst ? sep : "";
  //assumes ID or transcript_ID was already printed (without ending)
@@ -3022,7 +3022,7 @@ bool GffObj::printAttrs(FILE* fout,  const char* sep, bool GTFstyle, bool cvtCha
    if (attrs!=NULL) {
 		bool trId=false;
 		//bool gId=false;
-		for (int i=0;i<attrs->Count();i++) {
+		for (long int i=0;i<attrs->Count();i++) {
 		  const char* attrname=names->attrs.getName(attrs->Get(i)->attr_id);
 		  const char* attrval=attrs->Get(i)->attr_val;
 		  if (attrval==NULL || attrval[0]=='\0') continue;
@@ -3039,7 +3039,7 @@ bool GffObj::printAttrs(FILE* fout,  const char* sep, bool GTFstyle, bool cvtCha
 		  if (strcmp(attrname, "gene_id")==0) continue;
 		  if (cvtChars) {
 			  decodeHexChars(dbuf, attrval, DBUF_LEN-1);
-			  int dl=0;
+			  long int dl=0;
 			  char* av=dbuf;
 			  if ( (dl=strlen(av))>0) {
 				  if (av[dl-1]=='"') av[dl-1]=0;
@@ -3048,7 +3048,7 @@ bool GffObj::printAttrs(FILE* fout,  const char* sep, bool GTFstyle, bool cvtCha
 			  fprintf(fout,"%s%s \"%s\"", prsep, attrname, av);
 		  }
 		  else {
-			  int dl=0;
+			  long int dl=0;
 			  char* av=attrs->Get(i)->attr_val;
 			  if ( (dl=strlen(av))>0) {
 				  if (av[dl-1]=='"') av[dl-1]=0;
@@ -3064,7 +3064,7 @@ bool GffObj::printAttrs(FILE* fout,  const char* sep, bool GTFstyle, bool cvtCha
 	  //IF stored only separately and NOT as attributes
 	   //the initial sep is NOT printed!
 	   if (attrs!=NULL) {
-		    for (int i=0;i<attrs->Count();i++) {
+		    for (long int i=0;i<attrs->Count();i++) {
 		      const char* attrname=names->attrs.getName(attrs->Get(i)->attr_id);
 		      const char* attrval=attrs->Get(i)->attr_val;
 		      if (attrval==NULL || attrval[0]=='\0') continue;
@@ -3101,13 +3101,13 @@ void GffObj::printGxf(FILE* fout, GffPrintMode gffp,
  gscore.sprint(dbuf);
  if (gffp<=pgtfBoth && gffp>=pgtfAny) { //GTF output
 	   fprintf(fout,
-	     "%s\t%s\ttranscript\t%d\t%d\t%s\t%c\t.\ttranscript_id \"%s\"",
+	     "%s\t%s\ttranscript\t%ld\t%ld\t%s\t%c\t.\ttranscript_id \"%s\"",
 	     gseqname, tlabel, start, end, dbuf, strand, gffID);
 	   printAttrs(fout, "; ", true, cvtChars);
 	   fprintf(fout,"\n");
  }
  else if (gff3) { //print GFF3 transcript line:
-   uint pstart, pend;
+   uint64 pstart, pend;
    if (gffp==pgffCDS) {
       pstart=CDstart;
       pend=CDend;
@@ -3116,7 +3116,7 @@ void GffObj::printGxf(FILE* fout, GffPrintMode gffp,
    //const char* ftype=isTranscript() ? "mRNA" : getFeatureName();
    const char* ftype=getFeatureName();
    fprintf(fout,
-     "%s\t%s\t%s\t%d\t%d\t%s\t%c\t.\tID=%s",
+     "%s\t%s\t%s\t%ld\t%ld\t%s\t%c\t.\tID=%s",
      gseqname, tlabel, ftype, pstart, pend, dbuf, strand, gffID);
    bool parentPrint=false;
    if (gfparent!=NULL && gffp!=pgffTLF) {
@@ -3129,20 +3129,20 @@ void GffObj::printGxf(FILE* fout, GffPrintMode gffp,
            if (parent->isGene()) parentPrint=true;
    }
    if (gffp==pgffTLF) {
-	   fprintf(fout, ";exonCount=%d",exons.Count());
+	   fprintf(fout, ";exonCount=%ld",exons.Count());
 	   if (exons.Count()>0)
-		   fprintf(fout, ";exons=%d-%d", exons[0]->start, exons[0]->end);
-	   for (int i=1;i<exons.Count();++i) {
-		   fprintf(fout, ",%d-%d",exons[i]->start, exons[i]->end);
+		   fprintf(fout, ";exons=%ld-%ld", exons[0]->start, exons[0]->end);
+	   for (long int i=1;i<exons.Count();++i) {
+		   fprintf(fout, ",%ld-%ld",exons[i]->start, exons[i]->end);
 	   }
    }
    if (CDstart>0 && (gffp==pgffTLF || !showCDS)) {
-	   if (cdss==NULL) fprintf(fout,";CDS=%d:%d",CDstart,CDend);
+	   if (cdss==NULL) fprintf(fout,";CDS=%ld:%ld",CDstart,CDend);
 	   else {
 		   fprintf(fout, ";CDS=");
-		   for (int i=0;i<cdss->Count();++i) {
+		   for (long int i=0;i<cdss->Count();++i) {
 			   if (i>0) fprintf(fout, ",");
-			   fprintf(fout, "%d-%d", (*cdss)[i]->start, (*cdss)[i]->end);
+			   fprintf(fout, "%ld-%ld", (*cdss)[i]->start, (*cdss)[i]->end);
 		   }
 	   }
    }
@@ -3160,33 +3160,33 @@ void GffObj::printGxf(FILE* fout, GffPrintMode gffp,
  bool is_cds_only = (gffp==pgffBoth || gffp==pgtfBoth) ? false : isCDSOnly();
  if (showExon) {
     //print exons
-    for (int i=0;i<exons.Count();i++) {
+    for (long int i=0;i<exons.Count();i++) {
       printGxfExon(fout, tlabel, gseqname, is_cds_only, exons[i], gff3, cvtChars);
     }
  }//printing exons
  if (showCDS && !is_cds_only && CDstart>0) {
 	GVec<GffExon> cds;
 	getCDSegs(cds); //also uses/prepares the CDS phase for each CDS segment
-	for (int i=0;i<cds.Count();i++) {
+	for (long int i=0;i<cds.Count();i++) {
 		printGxfExon(fout, tlabel, gseqname, true, &(cds[i]), gff3, cvtChars);
 	}
   } //printing CDSs
 }
 
 void GffObj::updateCDSPhase(GList<GffExon>& segs) {
-  int cdsacc=0;
+  long int cdsacc=0;
   if (CDphase=='1' || CDphase=='2') {
       cdsacc+= 3-(CDphase-'0');
   }
   else CDphase='0';
   if (strand=='-') { //reverse strand
-     for (int i=segs.Count()-1;i>=0;i--) {
+     for (long int i=segs.Count()-1;i>=0;i--) {
          segs[i]->phase='0'+ (3-cdsacc%3)%3;
          cdsacc+=segs[i]->end-segs[i]->start+1;
      }
   }
     else { //forward strand
-     for (int i=0;i<segs.Count();i++) {
+     for (long int i=0;i<segs.Count();i++) {
          segs[i]->phase='0'+ (3-cdsacc%3)%3;
          cdsacc+=segs[i]->end-segs[i]->start+1;
      }
@@ -3199,21 +3199,21 @@ void GffObj::getCDSegs(GVec<GffExon>& cds) {
   cds.Clear();
   if (cdss!=NULL) {
 	//copy directly from cdss list
-	for (int i=0;i<cdss->Count();i++) {
+	for (long int i=0;i<cdss->Count();i++) {
 		cdseg=(*cdss->Get(i));
 		cdseg.sharedAttrs=true;
 		cds.Add(cdseg);
 	}
     return;
   }
-  int cdsacc=0;
+  long int cdsacc=0;
   if (CDphase=='1' || CDphase=='2') {
       cdsacc+= 3-(CDphase-'0');
   }
   if (strand=='-') {
-     for (int x=exons.Count()-1;x>=0;x--) {
-        uint sgstart=exons[x]->start;
-        uint sgend=exons[x]->end;
+     for (long int x=exons.Count()-1;x>=0;x--) {
+        uint64 sgstart=exons[x]->start;
+        uint64 sgend=exons[x]->end;
         if (CDend<sgstart || CDstart>sgend) continue;
         if (CDstart>=sgstart && CDstart<=sgend)
               sgstart=CDstart; //cdstart within this segment
@@ -3231,9 +3231,9 @@ void GffObj::getCDSegs(GVec<GffExon>& cds) {
      cds.Reverse();
      } // - strand
     else { // + strand
-     for (int x=0;x<exons.Count();x++) {
-       uint sgstart=exons[x]->start;
-       uint sgend=exons[x]->end;
+     for (long int x=0;x<exons.Count();x++) {
+       uint64 sgstart=exons[x]->start;
+       uint64 sgend=exons[x]->end;
        if (CDend<sgstart || CDstart>sgend) continue;
        if (CDstart>=sgstart && CDstart<=sgend)
              sgstart=CDstart; //seqstart within this segment
@@ -3255,14 +3255,14 @@ void GffObj::getCDSegs(GVec<GffExon>& cds) {
 //-- transcript match/overlap classification functions
 
 
-char transcriptMatch(GffObj &a, GffObj &b, int &ovlen, int trange, bool cdsMatch)
+char transcriptMatch(GffObj &a, GffObj &b, long int &ovlen, long int trange, bool cdsMatch)
 {
 	// return '=' if exact exon match or transcripts ends are within tdelta distance
 	//  '~' if intron-chain match (or 80% overlap, for single-exon)
 	//  '-' if CDS chains do not match but otherwise would be '=' or '~'
 	//  or 0 otherwise
-	int imax = a.exons.Count() - 1;
-	int jmax = b.exons.Count() - 1;
+	long int imax = a.exons.Count() - 1;
+	long int jmax = b.exons.Count() - 1;
 	ovlen = 0;
 	if (imax != jmax)
 		return false; // different number of exons, cannot match
@@ -3274,7 +3274,7 @@ char transcriptMatch(GffObj &a, GffObj &b, int &ovlen, int trange, bool cdsMatch
 	// check intron overlaps
 	ovlen = a.exons[0]->end - (GMAX(a.start, b.start)) + 1;
 	ovlen += (GMIN(a.end, b.end)) - a.exons.Last()->start;
-	for (int i = 1; i <= imax; i++) {
+	for (long int i = 1; i <= imax; i++) {
 		if (i < imax)
 			ovlen += a.exons[i]->len();
 		if ((a.exons[i - 1]->end != b.exons[i - 1]->end) ||
@@ -3284,8 +3284,8 @@ char transcriptMatch(GffObj &a, GffObj &b, int &ovlen, int trange, bool cdsMatch
 	//--- full intron chain match
 	char result = 0;
 	// check if it's an exact
-	if (abs((int)a.exons[0]->start - (int)b.exons[0]->start) <= trange &&
-		abs((int)a.exons.Last()->end - (int)b.exons.Last()->end) <= trange)
+	if (abs((long int)a.exons[0]->start - (long int)b.exons[0]->start) <= trange &&
+		abs((long int)a.exons.Last()->end - (long int)b.exons.Last()->end) <= trange)
 		  result = '=';
 	else  result = '~';
 	if (!cdsMatch) return result;
@@ -3297,32 +3297,32 @@ char transcriptMatch(GffObj &a, GffObj &b, int &ovlen, int trange, bool cdsMatch
 	return result;
 }
 
-bool txStructureMatch(GffObj& a, GffObj& b, double SE_tolerance, int ME_range) {
+bool txStructureMatch(GffObj& a, GffObj& b, double SE_tolerance, long int ME_range) {
     // Check if transcripts are on the same genomic sequence and overlap
     if (a.gseq_id != b.gseq_id || !a.overlap(b.start, b.end)) {
         return false; // No match if they are on different sequences or do not overlap
     }
-    int exc = a.exons.Count();
+    long int exc = a.exons.Count();
     if (exc != b.exons.Count())
 		return false; // No match if they have different exon counts
     // Check for multi-exon transcripts with identical intron chain structure
     if (exc > 1) {
-        for (int i = 0; i < exc-1; ++i) { // Compare intron coordinates
+        for (long int i = 0; i < exc-1; ++i) { // Compare intron coordinates
             if (a.exons[i]->end != b.exons[i]->end ||
 			    a.exons[i + 1]->start != b.exons[i + 1]->start) {
                 return false; // Intron chains do not match
             }
         }
-		if (abs((int)a.start - (int)b.start) > ME_range || abs((int)a.end - (int)b.end) > ME_range)
+		if (abs((long int)a.start - (long int)b.start) > ME_range || abs((long int)a.end - (long int)b.end) > ME_range)
 			return false; // Transcript ends are too far apart
         return true; // All intron chains match
     } else {
         // Calculate overlap for single-exon transcripts
-        int ov_start = GMAX(a.start, b.start);
-        int ov_end = GMIN(a.end, b.end);
-        int ovlen = ov_end - ov_start + 1;
-        //int shortest_span = GMIN(a.len(), b.len());
-		int longer_span = GMAX(a.len(), b.len());
+        long int ov_start = GMAX(a.start, b.start);
+        long int ov_end = GMIN(a.end, b.end);
+        long int ovlen = ov_end - ov_start + 1;
+        //long int shortest_span = GMIN(a.len(), b.len());
+		long int longer_span = GMAX(a.len(), b.len());
         if (static_cast<double>(ovlen) / longer_span >= SE_tolerance) {
             return true; // Overlap meets or exceeds tolerance
         }
@@ -3330,7 +3330,7 @@ bool txStructureMatch(GffObj& a, GffObj& b, double SE_tolerance, int ME_range) {
     return false; // Default case: no match
 }
 
-char singleExonTMatch(GffObj &m, GffObj &r, int &ovlen, int trange, int *ovlrefstart, bool cdsMatch) {
+char singleExonTMatch(GffObj &m, GffObj &r, long int &ovlen, long int trange, long int *ovlrefstart, bool cdsMatch) {
 	// return '=' if boundaries match within tdelta distance,
 	//   or '~' if the overlap is >=80% of the longer sequence length
 	//  ':' and '_' respectively if CDS chains do not match but otherwise would be '=' or '~'
@@ -3344,7 +3344,7 @@ char singleExonTMatch(GffObj &m, GffObj &r, int &ovlen, int trange, int *ovlrefs
 	//   it's also considered "matching" if the overlap is at least 80% of
 	//   the reference len AND at least 70% of the query len
 	char result = 0;
-	if (abs((int)m.start - (int)r.start) <= trange && abs((int)m.end - (int)r.end) <= trange)
+	if (abs((long int)m.start - (long int)r.start) <= trange && abs((long int)m.end - (long int)r.end) <= trange)
 		result = '=';
 	else {
 	  if (m.covlen > r.covlen) {
@@ -3369,12 +3369,12 @@ char singleExonTMatch(GffObj &m, GffObj &r, int &ovlen, int trange, int *ovlrefs
 }
 
 //NOTE: getOvlData() does not check the strands of the transcripts
-TOvlData getOvlData(GffObj &m, GffObj &r, bool stricterMatch, int trange, bool cdsMatch)
+TOvlData getOvlData(GffObj &m, GffObj &r, bool stricterMatch, long int trange, bool cdsMatch)
 {
 	TOvlData odta;
 	if (!m.overlap(r.start, r.end))
 		return odta;
-	int jmax = r.exons.Count() - 1;
+	long int jmax = r.exons.Count() - 1;
 	// char rcode=0;
 	if (m.exons.Count() == 1)
 	{ // single-exon transfrag
@@ -3411,15 +3411,15 @@ TOvlData getOvlData(GffObj &m, GffObj &r, bool stricterMatch, int trange, bool c
 		{
 			odta.ovlcode = 'm';
 			odta.ovlRefstart = ((r.exons[0]->start > m.start) ? 1 : m.start - r.exons[0]->start + 1);
-			int rovlend = (r.exons[jmax]->end < m.end) ? r.covlen : r.exons[jmax]->end - m.end + 1;
+			long int rovlend = (r.exons[jmax]->end < m.end) ? r.covlen : r.exons[jmax]->end - m.end + 1;
 			odta.ovlen = rovlend - odta.ovlRefstart + 1;
 			return odta;
 		}
-		int refxpos = 0;
-		for (int j = 0; j <= jmax; j++)
+		long int refxpos = 0;
+		for (long int j = 0; j <= jmax; j++)
 		{
-			int ovlst = 0; // check if it's ~contained by an exon
-			int exovlen = mseg.overlapLen(r.exons[j]->start, r.exons[j]->end, &ovlst);
+			long int ovlst = 0; // check if it's ~contained by an exon
+			long int exovlen = mseg.overlapLen(r.exons[j]->start, r.exons[j]->end, &ovlst);
 			if (exovlen > 0)
 			{
 				if (odta.ovlen == 0)
@@ -3451,7 +3451,7 @@ TOvlData getOvlData(GffObj &m, GffObj &r, bool stricterMatch, int trange, bool c
 			}
 			// check if it's a potential pre-mRNA transcript
 			// (if overlaps this intron at least 10 bases)
-			uint introvl = mseg.overlapLen(r.exons[j]->end + 1, r.exons[j + 1]->start - 1);
+			uint64 introvl = mseg.overlapLen(r.exons[j]->end + 1, r.exons[j + 1]->start - 1);
 			// iovlen+=introvl;
 			if (introvl >= 10 && mseg.len() > introvl + 10)
 			{
@@ -3464,18 +3464,18 @@ TOvlData getOvlData(GffObj &m, GffObj &r, bool stricterMatch, int trange, bool c
 		return odta;
 	} // single-exon transfrag
 	//-- multi-exon transfrag --
-	int imax = m.exons.Count() - 1; // imax>0 here
+	long int imax = m.exons.Count() - 1; // imax>0 here
 	odta.jbits.resize(imax << 1);	// num_junctions = 2 * num_introns
 	odta.inbits.resize(imax);		// num_introns
 	if (jmax == 0)
 	{ // single-exon reference overlap
 		// any exon overlap?
 		GSeg rseg(r.start, r.end);
-		for (int i = 0; i <= imax; i++)
+		for (long int i = 0; i <= imax; i++)
 		{
 			// check if it's ~contained by an exon
-			int rxpos = 0;
-			int exovlen = m.exons[i]->overlapLen(r.start, r.end, &rxpos);
+			long int rxpos = 0;
+			long int exovlen = m.exons[i]->overlapLen(r.start, r.end, &rxpos);
 			if (exovlen > 0)
 			{
 				if (odta.ovlRefstart == 0)
@@ -3501,7 +3501,7 @@ TOvlData getOvlData(GffObj &m, GffObj &r, bool stricterMatch, int trange, bool c
 	// -- MET comparison ---
 	odta.rint.resize(jmax); // initialize bitvector of reference introns (1=intron matched)
 	// check if qry contained by a ref intron
-	for (int j = 0; j < jmax; j++)
+	for (long int j = 0; j < jmax; j++)
 	{
 		if (m.end < r.exons[j + 1]->start && m.start > r.exons[j]->end)
 		{
@@ -3541,8 +3541,8 @@ TOvlData getOvlData(GffObj &m, GffObj &r, bool stricterMatch, int trange, bool c
 		return odta;
 	}
 	// check intron chain overlap (match, containment, intron retention etc.)
-	int i = 1;					  // index of exon to the right of current qry intron
-	int j = 1;					  // index of exon to the right of current ref intron
+	long int i = 1;					  // index of exon to the right of current qry intron
+	long int j = 1;					  // index of exon to the right of current ref intron
 	bool intron_conflict = false; // overlapping introns have at least a mismatching splice site
 	// from here on we check all qry introns against ref introns
 	bool junct_match = false;	   // true if at least a junction match is found
@@ -3550,20 +3550,20 @@ TOvlData getOvlData(GffObj &m, GffObj &r, bool stricterMatch, int trange, bool c
 	bool intron_ovl = false;	   // if any intron overlap is found
 	bool intron_retention = false; // if any ref intron is covered by a qry exon
 	// intron chain (partial) match exon-index boundaries:
-	int imfirst = 0; // index of exon after first intron match in query (valid>0)
-	int jmfirst = 0; // index of exon after first intron match in reference (valid>0)
-	int imlast = 0;	 // index of exon after last intron match in query
-	int jmlast = 0;	 // index of  exon after last intron match in reference
+	long int imfirst = 0; // index of exon after first intron match in query (valid>0)
+	long int jmfirst = 0; // index of exon after first intron match in reference (valid>0)
+	long int imlast = 0;	 // index of exon after last intron match in query
+	long int jmlast = 0;	 // index of  exon after last intron match in reference
 	//--keep track of the last overlapping introns in both qry and ref:
 	odta.ovlen = m.exonOverlapLen(r, &odta.ovlRefstart);
-	// int q_first_iovl=-1, r_first_iovl=-1, q_last_iovl=-1, r_last_iovl=-1;
+	// long int q_first_iovl=-1, r_first_iovl=-1, q_last_iovl=-1, r_last_iovl=-1;
 	// check for intron matches
 	while (i <= imax && j <= jmax)
 	{
-		uint mstart = m.exons[i - 1]->end; // qry intron start-end
-		uint mend = m.exons[i]->start;
-		uint rstart = r.exons[j - 1]->end; // ref intron start-end
-		uint rend = r.exons[j]->start;
+		uint64 mstart = m.exons[i - 1]->end; // qry intron start-end
+		uint64 mend = m.exons[i]->start;
+		uint64 rstart = r.exons[j - 1]->end; // ref intron start-end
+		uint64 rend = r.exons[j]->start;
 		if (rend < mstart)
 		{ // qry intron starts after ref intron ends
 			if (!intron_conflict && r.exons[j]->overlap(mstart + 1, mend - 1))
@@ -3638,14 +3638,14 @@ TOvlData getOvlData(GffObj &m, GffObj &r, bool stricterMatch, int trange, bool c
 	} // while checking intron overlaps
 	// --- when qry intron chain is contained within ref intron chain
 	//     qry terminal exons may poke (overhang) into ref's other introns
-	int l_iovh = 0; // overhang of q left boundary beyond the end of ref intron on the left
-	int r_iovh = 0; // same type of overhang through the ref intron on the right
-	int qry_intron_poking = 0;
+	long int l_iovh = 0; // overhang of q left boundary beyond the end of ref intron on the left
+	long int r_iovh = 0; // same type of overhang through the ref intron on the right
+	long int qry_intron_poking = 0;
 	// --- when ref intron chain is contained within qry intron chain,
 	//     terminal exons of ref may poke (overhang) into qry other introns
-	int l_jovh = 0; // overhang of q left boundary beyond the end of ref intron to the left
-	int r_jovh = 0; // same type of overhang through the ref intron on the right
-	int ref_intron_poking = 0;
+	long int l_jovh = 0; // overhang of q left boundary beyond the end of ref intron to the left
+	long int r_jovh = 0; // same type of overhang through the ref intron on the right
+	long int ref_intron_poking = 0;
 	if (ichain_match)
 	{ // intron (sub-)chain compatible so far (but there could still be conflicts)
 		if (imfirst == 1 && imlast == imax)
@@ -3654,8 +3654,8 @@ TOvlData getOvlData(GffObj &m, GffObj &r, bool stricterMatch, int trange, bool c
 			{ // identical intron chains
 				if (stricterMatch)
 				{
-					odta.ovlcode = (abs((int)r.exons[0]->start - (int)m.exons[0]->start) <= trange &&
-									abs((int)r.exons.Last()->end - (int)m.exons.Last()->end) <= trange)
+					odta.ovlcode = (abs((long int)r.exons[0]->start - (long int)m.exons[0]->start) <= trange &&
+									abs((long int)r.exons.Last()->end - (long int)m.exons.Last()->end) <= trange)
 									   ? '='
 									   : '~';
 				}
@@ -3686,7 +3686,7 @@ TOvlData getOvlData(GffObj &m, GffObj &r, bool stricterMatch, int trange, bool c
 			if (jmfirst > 1)
 			{
 				// find if m.start falls within any ref intron before jmfirst
-				for (int j = jmfirst - 1; j > 0; --j)
+				for (long int j = jmfirst - 1; j > 0; --j)
 					if (m.start < r.exons[j]->start)
 					{
 						if (m.start > r.exons[j - 1]->end)
@@ -3703,7 +3703,7 @@ TOvlData getOvlData(GffObj &m, GffObj &r, bool stricterMatch, int trange, bool c
 			}
 			if (jmlast < jmax)
 			{
-				for (int j = jmlast; j < jmax; ++j)
+				for (long int j = jmlast; j < jmax; ++j)
 					if (m.end > r.exons[j]->end)
 					{
 						if (m.end < r.exons[j + 1]->start)
@@ -3731,7 +3731,7 @@ TOvlData getOvlData(GffObj &m, GffObj &r, bool stricterMatch, int trange, bool c
 			// check for ref ends poking into qry introns
 			if (imfirst > 1)
 			{
-				for (int i = imfirst - 1; i > 0; --i)
+				for (long int i = imfirst - 1; i > 0; --i)
 					if (m.exons[i]->start > r.start)
 					{
 						if (r.start > m.exons[i - 1]->end)
@@ -3747,7 +3747,7 @@ TOvlData getOvlData(GffObj &m, GffObj &r, bool stricterMatch, int trange, bool c
 			}
 			if (imlast < imax)
 			{
-				for (int i = imlast; i < imax; ++i)
+				for (long int i = imlast; i < imax; ++i)
 					if (r.end > m.exons[i]->end)
 					{
 						if (r.end < m.exons[i + 1]->start)
@@ -3773,8 +3773,8 @@ TOvlData getOvlData(GffObj &m, GffObj &r, bool stricterMatch, int trange, bool c
 	if (intron_retention)
 	{
 		// ref is boundary contained with qry intron chain ? that's not required for 'm'
-		// GMessage("r_jovh=%d, r_iovh=%d, l_jovh=%d, l_iovh=%d\n", r_jovh, r_iovh, l_jovh, l_iovh);
-		// GMessage("m.start=%d, r.exons[0]->end=%d, m.end=%d, r.exons[jmax]->start=%d\n",
+		// GMessage("r_jovh=%ld, r_iovh=%ld, l_jovh=%ld, l_iovh=%ld\n", r_jovh, r_iovh, l_jovh, l_iovh);
+		// GMessage("m.start=%ld, r.exons[0]->end=%ld, m.end=%ld, r.exons[jmax]->start=%ld\n",
 		//		m.start, r.exons[0]->end, m.end, r.exons[jmax]->start);
 		// if (ref_intron_poking>0 && )
 		// we just need to have no intron poking going on
