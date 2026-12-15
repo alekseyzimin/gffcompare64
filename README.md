@@ -1,4 +1,6 @@
-## GffCompare      
+## GffCompare64      
+
+This version has been updated to support large genomes where a single scaffold can exceed 2Gbp.
 
 * compare and evaluate the accuracy of RNA-Seq transcript assemblers (Cufflinks, Stringtie). 
 * collapse (merge) duplicate transcripts from multiple GTF/GFF3 files (e.g. resulted from assembly of different samples)
@@ -46,12 +48,10 @@ The streaming input GFF query input file to be streamed must be _well-formed_ --
 Steps for building this package from github:
 ```
   cd /some/build/dir
-  git clone https://github.com/gpertea/gffcompare
-  cd gffcompare
+  git clone https://github.com/alekseyzimin/gffcompare64
+  cd gffcompare64
   make release
 ```
-If you downloaded the standalone source package `gffread-*.tar.gz` then just unpack that, change to the unpacked directory and run `make release` there.
-
 
 This should build the **gffcompare** and **trmap** binary executables in the 
 current directory.
