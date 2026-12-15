@@ -20,7 +20,7 @@ ifneq (,$(filter %release %static, $(MAKECMDGOALS)))
   # -- release build
   LIBS := 
   ifneq (,$(findstring static,$(MAKECMDGOALS)))
-    LDFLAGS += -static-libstdc++ -static-libgcc
+    LDFLAGS += -static
   endif
   CXXFLAGS := -O3 -DNDEBUG $(CXXFLAGS)
 else # debug build
