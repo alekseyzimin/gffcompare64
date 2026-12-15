@@ -4,7 +4,7 @@
 #include "GBitVec.h"
 #include "GIntervalTree.hh"
 
-#define VERSION "0.12.9"
+#define VERSION "0.14.0-64bit"
 #define MIN_GFF_VERSION 129
 
 #ifndef GFF_VERSION
